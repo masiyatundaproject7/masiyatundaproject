@@ -3,6 +3,7 @@ import { extraLocales } from './locales.js';
 
 const strings = {
   en: {
+    feedLabel: 'Feed', mainNavigation: 'Main navigation', splashLabel: 'MilkyWay — Freedom. Truth. Light.',
     requestTimeout: 'The connection is slow. Check your network and try again.', callServiceError: 'Could not connect to the call service. Check your connection or try again.', callServiceLimited: 'The call service has reached a usage limit. Please try again later.', savedPosts: 'Saved posts', likedPosts: 'Liked posts', privatePosts: 'Private posts', noPrivatePosts: 'No private posts yet', postVisibilityUpdated: 'Post visibility updated', makePrivate: 'Make private', makePublic: 'Make public', profileContent: 'Profile content', privateActivity: 'Only you can view this section', viewCount: 'views', noSaved: 'No saved posts yet', unsave: 'Remove',
     forYou: 'For You', friends: 'Friends', following: 'Following', community: 'Community', live: 'LIVE', home: 'Orbit', create: 'Create', inbox: 'Messages', me: 'Nova', explore: 'Explore',
     desktopRailTitle: 'Your space, at a glance', desktopRailCopy: 'Keep your feed centered while your community tools stay close.',
@@ -365,6 +366,7 @@ const strings = {
   removeAttachment: 'Remove attachment', attachment: 'Attachment',
   },
   sw: {
+    feedLabel: 'Mtiririko', mainNavigation: 'Urambazaji mkuu', splashLabel: 'MilkyWay — Uhuru. Ukweli. Mwanga.',
     requestTimeout: 'Mtandao uko polepole. Angalia muunganisho wako na ujaribu tena.', callServiceError: 'Imeshindikana kuunganisha huduma ya simu. Angalia mtandao au ujaribu tena.', callServiceLimited: 'Huduma ya simu imefikia kikomo cha matumizi. Tafadhali jaribu tena baadaye.', savedPosts: 'Post zilizohifadhiwa', likedPosts: 'Post ulizopenda', privatePosts: 'Post binafsi', noPrivatePosts: 'Bado hakuna post binafsi', postVisibilityUpdated: 'Mwonekano wa post umesasishwa', makePrivate: 'Fanya iwe binafsi', makePublic: 'Fanya iwe ya umma', profileContent: 'Maudhui ya wasifu', privateActivity: 'Ni wewe pekee unayeweza kuona sehemu hii', viewCount: 'mionekano', noSaved: 'Bado hujahifadhi post yoyote', unsave: 'Ondoa',
     forYou: 'Kwa Ajili Yako', friends: 'Marafiki', following: 'Unaowafuata', community: 'Jumuiya', live: 'LIVE', home: 'Orbit', create: 'Tengeneza', inbox: 'Ujumbe', me: 'Nova', explore: 'Gundua',
     desktopRailTitle: 'Nafasi yako kwa muhtasari', desktopRailCopy: 'Tazama mtiririko wako katikati huku zana za jumuiya zikiwa karibu.',
@@ -372,15 +374,21 @@ const strings = {
     exploreSearch: 'Tafuta watu, machapisho, #hashtag na sauti', exploreAll: 'Zote', explorePeople: 'Watu', exploreTags: 'Hashtag', exploreSounds: 'Sauti',
     exploreTrending: 'Hashtag zinazovuma', exploreNew: 'Machapisho mapya', exploreResults: 'Machapisho', explorePeopleHint: 'Tafuta watu kwa jina au @jina_la_mtumiaji',
     exploreLoadFailed: 'Maudhui ya ugunduzi hayakupatikana. Angalia mtandao kisha ujaribu tena.', exploreNoSounds: 'Hakuna sauti kwenye machapisho ya hivi karibuni',
+    profileOpenFailed: 'Wasifu huu haukuweza kufunguliwa.', profilePostsUnavailable: 'Machapisho hayapatikani kwa muda.',
     explorePlaySound: 'Cheza sauti asilia', exploreOriginalSound: 'Sauti asilia', explorePost: 'Fungua chapisho',
     tapForSound: 'Gusa kupata sauti', offline: 'Nje ya mtandao · machapisho yaliyohifadhiwa', backOnline: 'Umerudi mtandaoni', empty: 'Bado hakuna machapisho. Kuwa wa kwanza kuchapisha!',
     emptyFollowing: 'Fuata watu ili kujaza ukurasa huu', emptyFriends: 'Fuataane ili kuona machapisho ya marafiki hapa', feedLoadFailed: 'Machapisho hayakupakia. Angalia mtandao ujaribu tena.', retry: 'Jaribu tena', showMore: 'Pakia zaidi', loading: 'Inapakia…', comments: 'Maoni',
-    addComment: 'Andika maoni…', send: 'Tuma', signIn: 'Ingia', signInToContinue: 'Ingia kuendelea', email: 'Barua pepe',
+    addComment: 'Andika maoni…', send: 'Tuma', signIn: 'Ingia', signUp: 'Jisajili', signInToContinue: 'Ingia kuendelea', email: 'Barua pepe',
     whatsappNumber: 'Namba ya WhatsApp', whatsappNumberPlaceholder: '+255 712 345 678',
     whatsappNumberRule: 'Weka namba sahihi ya WhatsApp yenye msimbo wa nchi, kwa mfano +255712345678.',
     password: 'Nenosiri', createAccount: 'Fungua akaunti', haveAccount: 'Una akaunti tayari? Ingia', confirmPassword: 'Thibitisha nenosiri',
     authModeLabel: 'Chagua kuingia au kufungua akaunti', authModeSignIn: 'Ingia', authModeSignUp: 'Unda akaunti',
+    authSignInSubtitle: 'Ingia ili ujiunge na mazungumzo na kuwasiliana na jumuiya yako.',
+    authSignUpSubtitle: 'Fungua akaunti yako ya bure ili kushiriki, kuungana na kushiriki shughuli.',
     displayNamePlaceholder: 'Jina lako',
+    emailPlaceholder: 'wewe@example.com', usernamePlaceholder: 'Chagua jina la mtumiaji',
+    passwordPlaceholder: 'Weka nenosiri lako', newPasswordPlaceholder: 'Angalau herufi 8',
+    confirmPasswordPlaceholder: 'Weka nenosiri lako tena',
     continueWithGoogle: 'Endelea na Google', showPassword: 'Onyesha nenosiri', hidePassword: 'Ficha nenosiri', or: 'au',
     confirmEmailSent: 'Akaunti imefunguliwa. Angalia barua pepe na ufuate kiungo cha uthibitisho ili urudi MilkyWay.',
     accountCreated: 'Akaunti imefunguliwa',
@@ -722,7 +730,7 @@ const strings = {
     removeAttachment: 'Ondoa kiambatisho', attachment: 'Kiambatisho',
   },
 };
-// English and Swahili are complete; the other languages translate the main screens and fall back to English.
+// Locale dictionaries may omit keys; t() resolves those through the English catalog.
 Object.assign(strings, extraLocales);
 
 /** Languages offered in the switcher, in their own names. */
@@ -734,22 +742,115 @@ export const languages = [
 const language = (() => {
   try {
     const saved = localStorage.getItem('mw_lang');
-    if (saved && strings[saved]) return saved;
-    const device = (navigator.languages || [navigator.language || 'en']).map(code => String(code).slice(0, 2).toLowerCase()).find(code => strings[code]);
+    if (saved && Object.prototype.hasOwnProperty.call(strings, saved)) return saved;
+    const device = (navigator.languages || [navigator.language || 'en']).map(code => String(code).slice(0, 2).toLowerCase())
+      .find(code => Object.prototype.hasOwnProperty.call(strings, code));
     return device || 'en';
   } catch { return 'en'; }
 })();
-const table = strings[language] || strings.en;
-export const lang = strings[language] ? language : 'en';
-export const t = key => table[key] ?? strings.en[key] ?? '';
+export let lang = Object.prototype.hasOwnProperty.call(strings, language) ? language : 'en';
+export const t = key => typeof key === 'string' && Object.prototype.hasOwnProperty.call(strings.en, key)
+  ? strings[lang]?.[key] ?? strings.en[key]
+  : '';
 
-/** Saves the choice (shared with the other MilkyWay pages through "mw_lang") and reloads the app in that language. */
+const localizedAttributes = ['aria-label', 'aria-description', 'placeholder', 'title'];
+const userContentSelector = [
+  '.chat-text', '.call-name', '.comment p', '.explore-post-caption', '.group-member-name',
+  '.group-message-sender', '.live-cell-name', '.live-comments', '.live-guest-name',
+  '.live-host-name', '.live-request-name', '.lc-person-name', '.meta-caption', '.meta-name',
+  '.profile-bio', '.profile-names', '.pv-caption', '.pv-text', '.text-card',
+].join(', ');
+function languageDirection(code) {
+  return languages.find(item => item.code === code)?.dir || 'ltr';
+}
+
+function translationMap(from, to) {
+  const previous = strings[from] || strings.en;
+  const next = strings[to] || strings.en;
+  const candidates = new Map();
+  for (const key of Object.keys(strings.en)) {
+    const source = previous[key] ?? strings.en[key];
+    const target = next[key] ?? strings.en[key];
+    if (typeof source !== 'string' || typeof target !== 'string' || source === target) continue;
+    const values = candidates.get(source) || new Set();
+    values.add(target);
+    candidates.set(source, values);
+  }
+  return new Map([...candidates].filter(([, values]) => values.size === 1).map(([source, values]) => [source, values.values().next().value]));
+}
+
+function translateRenderedContent(root, from, to) {
+  if (!root) return;
+  const replacements = translationMap(from, to);
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let textNode;
+  while ((textNode = walker.nextNode())) {
+    if (textNode.parentElement?.closest(`script, style, [contenteditable="true"], ${userContentSelector}`)) continue;
+    const translated = replacements.get(textNode.nodeValue);
+    if (translated != null && translated !== textNode.nodeValue) textNode.nodeValue = translated;
+  }
+  root.querySelectorAll('*').forEach(node => {
+    for (const attribute of localizedAttributes) {
+      const value = node.getAttribute(attribute);
+      if (value == null) continue;
+      const translated = replacements.get(value);
+      if (translated != null && translated !== value) node.setAttribute(attribute, translated);
+    }
+  });
+
+  root.querySelectorAll('[data-i18n]').forEach(node => {
+    node.textContent = t(node.dataset.i18n);
+  });
+  root.querySelectorAll('[data-i18n-aria-label], [data-i18n-aria-description], [data-i18n-placeholder], [data-i18n-title]').forEach(node => {
+    const keys = {
+      'aria-label': 'i18nAriaLabel',
+      'aria-description': 'i18nAriaDescription',
+      placeholder: 'i18nPlaceholder',
+      title: 'i18nTitle',
+    };
+    for (const attribute of localizedAttributes) {
+      const key = node.dataset[keys[attribute]];
+      if (key) node.setAttribute(attribute, t(key));
+    }
+  });
+
+  root.querySelectorAll('[data-lang-choice]').forEach(node => {
+    const selected = node.dataset.langChoice === to;
+    if (node.hasAttribute('aria-pressed')) node.setAttribute('aria-pressed', String(selected));
+    if (node.hasAttribute('aria-checked')) node.setAttribute('aria-checked', String(selected));
+    node.classList.toggle('current', selected);
+  });
+  root.querySelectorAll('[data-language-name]').forEach(node => {
+    node.textContent = languages.find(item => item.code === to)?.name || languages[0].name;
+  });
+}
+
+export function applyTranslations(root = document.body) {
+  translateRenderedContent(root, lang, lang);
+}
+
+function applyDocumentLanguage(code) {
+  document.documentElement.lang = code;
+  document.documentElement.dir = languageDirection(code);
+}
+
+/** Saves the choice and updates the current document, including UI that is already open. */
 export function setLanguage(code) {
-  if (!strings[code]) return;
-  try { localStorage.setItem('mw_lang', code); } catch {}
-  location.reload();
+  if (!Object.prototype.hasOwnProperty.call(strings, code) || code === lang) return;
+  const previousLanguage = lang;
+  try {
+    localStorage.setItem('mw_lang', code);
+  } catch (error) {
+    console.warn('[i18n] language choice could not be saved', error);
+  }
+  lang = code;
+  applyDocumentLanguage(code);
+  translateRenderedContent(document.body, previousLanguage, code);
+  document.dispatchEvent(new CustomEvent('mw:languagechange', {
+    detail: { language: code, previousLanguage },
+  }));
 }
 
 // The page itself follows the language (screen readers, fonts, right-to-left layout for Arabic).
-document.documentElement.lang = lang;
-document.documentElement.dir = languages.find(item => item.code === lang)?.dir || 'ltr';
+applyDocumentLanguage(lang);

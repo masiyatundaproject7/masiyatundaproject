@@ -503,13 +503,14 @@ export class AuthSheet {
       class: 'auth-language-button', type: 'button', 'aria-haspopup': 'dialog',
       onclick: () => languageSheet.open(),
     }, h('span', { 'aria-hidden': 'true' }, '🌐'),
-    h('span', {}, languages.find(item => item.code === lang)?.name || 'English'),
+    h('span', { 'data-language-name': true }, languages.find(item => item.code === lang)?.name || 'English'),
     h('span', { class: 'auth-language-chevron', 'aria-hidden': 'true' }, '⌄'));
     languageSheet.body.classList.add('language-options');
     for (const item of languages) {
       languageSheet.body.append(h('button', {
         class: 'language-option',
         type: 'button',
+        'data-lang-choice': item.code,
         'aria-pressed': String(item.code === lang),
         onclick: () => setLanguage(item.code),
       }, h('span', {}, item.name), h('span', { class: 'language-option-check', 'aria-hidden': 'true' }, item.code === lang ? '✓' : '')));

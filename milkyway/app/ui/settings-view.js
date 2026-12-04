@@ -518,7 +518,7 @@ export class NovaMenu {
   #language() {
     this.#screen(t('language'), h('p', { class: 'muted center' }, t('languageHint')),
       h('div', { class: 'nova-langs', role: 'radiogroup', 'aria-label': t('language') }, ...languages.map(item =>
-        h('button', { class: `nova-lang${item.code === lang ? ' current' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(item.code === lang), lang: item.code, dir: item.dir || 'ltr',
+        h('button', { class: `nova-lang${item.code === lang ? ' current' : ''}`, type: 'button', role: 'radio', 'data-lang-choice': item.code, 'aria-checked': String(item.code === lang), lang: item.code, dir: item.dir || 'ltr',
           onclick: () => { if (item.code !== lang) setLanguage(item.code); } },
         h('b', {}, item.name), h('small', { class: 'muted' }, item.code.toUpperCase())))));
   }

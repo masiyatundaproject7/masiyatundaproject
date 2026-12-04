@@ -7,7 +7,7 @@
 //      in the background or on first use.
 import { auth, isOnline, supabase, AUTHENTICATION_REQUIRED_EVENT } from './core/net.js';
 import { bus, idle } from './core/events.js';
-import { t } from './core/i18n.js';
+import { applyTranslations, t } from './core/i18n.js';
 import { authErrorMessage } from './core/auth-errors.js';
 import { FeedView } from './ui/feed-view.js';
 import { playback } from './ui/playback.js';
@@ -692,9 +692,17 @@ shell.toggleAttribute('data-muted', playback.muted);
 
 // ---- Go -----------------------------------------------------------------------------------------------------
 document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.dataset.i18n); });
+applyTranslations();
 $('friendsTab').setAttribute('aria-label', t('friends'));
 $('profileSearch').setAttribute('aria-label', t('searchPeople'));
 $('profileSearch').title = t('searchPeople');
+document.addEventListener('mw:languagechange', () => {
+  paintAmbientControls();
+  const inboxButton = document.querySelector('[data-nav="inbox"]');
+  if (inboxButton?.dataset.unread) {
+    inboxButton.setAttribute('aria-label', `${t('inbox')}, ${inboxButton.dataset.unread} ${t('unreadMessages')}`);
+  }
+});
 setScope(scope);
 route();
 const sharedPostId = new URLSearchParams(location.search).get('post');
