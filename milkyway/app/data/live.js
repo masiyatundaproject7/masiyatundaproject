@@ -57,9 +57,10 @@ async function fetchLives() {
   const following = await profiles.loadFollowing();
   const seenRooms = new Set(), seenHosts = new Set();
   const visible = rows.filter(row => {
-    if (!row.room_name || !row.host_id || seenRooms.has(row.room_name) || seenHosts.has(row.host_id)) return false;
-    if (row.scope === 'followers' && row.host_id !== auth.userId && !following.has(String(row.host_id))) return false;
-    seenRooms.add(row.room_name); seenHosts.add(row.host_id);
+    const hostId = liveOwnerId(row);
+    if (!row.room_name || !hostId || seenRooms.has(row.room_name) || seenHosts.has(hostId)) return false;
+    if (row.scope === 'followers' && hostId !== auth.userId && !following.has(hostId)) return false;
+    seenRooms.add(row.room_name); seenHosts.add(hostId);
     return true;
   });
   const hosts = await profiles.many(visible.map(liveOwnerId));
