@@ -1,0 +1,15 @@
+/* Static MilkyWay galaxy artwork is painted before app modules run; no animation or artificial wait. */
+.mw-splash {
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden;
+  background: #040a26; color: #fff; pointer-events: none;
+}
+/* Blurred copy fills any space the artwork does not cover on wide screens. */
+.mw-splash::before {
+  content: ""; position: absolute; inset: -40px; background: url("brand/milkyway-splash.webp") center / cover no-repeat;
+  filter: blur(28px) brightness(.7); transform: scale(1.1);
+}
+.mw-splash-art {
+  position: relative; display: block; width: 100%; height: 100%; object-fit: contain;
+}
+/* Phones in portrait: the vertical artwork fills the screen edge to edge. */
+@media (max-aspect-ratio: 3/4) { .mw-splash-art { object-fit: cover; } }
