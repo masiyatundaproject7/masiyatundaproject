@@ -5,7 +5,7 @@
 import { t } from '../core/i18n.js';
 import { auth } from '../core/net.js';
 import { config } from '../config.js';
-import { lives, watchLives, createSession, endSession } from '../data/live.js';
+import { lives, watchLives, createSession, endSession, isOwnedLive } from '../data/live.js';
 import { profiles } from '../data/profiles.js';
 import { actions } from '../data/feed.js';
 import { catalog, giftIcon } from '../data/gifts.js';
@@ -46,6 +46,10 @@ function liveChrome({ host = false } = {}) {
     class: 'live-viewers', 'aria-label': t('viewersTitle'), title: t('viewersTitle'),
     ...(host ? { type: 'button', 'data-act': 'viewers' } : { role: 'status', 'aria-live': 'polite' }),
   }, h('span', { html: icon.eye }), h('b', {}, '0'));
+  const sound = host ? null : h('button', {
+    class: 'icon-btn live-sound-toggle', type: 'button', 'data-act': 'mute-audio',
+    'aria-label': t('liveMutePreview'), title: t('liveMutePreview'), 'aria-pressed': 'false', html: icon.sound,
+  });
   const close = h('button', { class: 'icon-btn live-close', type: 'button', 'data-act': host ? 'end' : 'close', 'aria-label': host ? t('end') : t('close'), html: host ? icon.power : icon.close });
   const cover = h('div', { class: 'live-cover' }, h('span', { class: 'avatar live-cover-avatar', style: '--s:96px' }), h('p', { class: 'live-cover-title' }), h('span', { class: 'live-badge' }, t('live')));
   const background = h('div', { class: 'live-host-background', hidden: true, 'aria-hidden': 'true' },
@@ -117,9 +121,9 @@ function liveChrome({ host = false } = {}) {
       h('button', { type: 'button', 'aria-label': t('dismiss'), onclick: event => event.currentTarget.parentElement.remove() }, '×'))) : null;
   const top = h('div', { class: 'live-top' },
     h('div', { class: 'live-host', 'data-act': 'profile' }, avatarNode, h('div', {}, name, h('small', { class: 'live-tag' }, t('live'))), host ? null : follow),
-    viewers, close);
+    viewers, sound, close);
   const node = h('section', { class: 'slide live-slide' }, grid, brandMark('live'), h('div', { class: 'shade' }), resting, top, host ? null : tools, entryChoice, pinned, comments, hearts, banner, state, host ? requests : null, hostNotices, hostActions, bar);
-  node._refs = { avatarNode, name, follow, viewers: viewers.querySelector('b'), viewersWrap: viewers, cover, background, stage, stageBackdrop, guests, grid, hostLabel, requests, pinned, comments, hearts, banner, state, resting, input, form, tools, micBtn, voiceBtn, camBtn, stageBtn, stageLabel, entryChoice, choiceCount: entryChoice?.querySelector('.live-entry-choice-count'), giftBtn, likeBtn, guestsBadge, seatCount };
+  node._refs = { avatarNode, name, follow, viewers: viewers.querySelector('b'), viewersWrap: viewers, sound, cover, background, stage, stageBackdrop, guests, grid, hostLabel, requests, pinned, comments, hearts, banner, state, resting, input, form, tools, micBtn, voiceBtn, camBtn, stageBtn, stageLabel, entryChoice, choiceCount: entryChoice?.querySelector('.live-entry-choice-count'), giftBtn, likeBtn, guestsBadge, seatCount };
   // Re-arrange the grid whenever a guest tile appears or leaves (tiles come from both room status and video tracks).
   new MutationObserver(() => layoutGrid(node)).observe(guests, { childList: true });
   return node;
@@ -348,9 +352,11 @@ function paintStageButton(slide, session) {
   const r = slide._refs;
   if (session.host) return;
   const stage = session.stage;
-  const label = stage === 'requested' ? t('requested') : stage === 'invited' ? t('joinAsGuest') : stage === 'joining' ? t('joiningStage') : t('requestJoin');
+  const publicEntry = stage === 'audience' && session.settings.admission === 'open';
+  const label = stage === 'requested' ? t('requested') : stage === 'invited' || publicEntry ? t('joinAsGuest') : stage === 'joining' ? t('joiningStage') : t('requestJoin');
   r.stageBtn.hidden = stage === 'guest';
-  r.stageBtn.disabled = stage === 'joining' || !!session.stageAction;
+  r.stageBtn.disabled = stage === 'joining' || !!session.stageAction
+    || (stage === 'audience' && (session.settings.admission === 'broadcast' || session.settings.allowRequests === false));
   r.stageBtn.classList.toggle('pending', stage === 'requested' || stage === 'joining');
   r.stageBtn.classList.toggle('invited', stage === 'invited');
   r.stageBtn.classList.remove('closed');
@@ -619,6 +625,9 @@ export class LiveView {
     this.goWait = null;
     this.directoryLoading = false;
     this.directoryRequest = 0;
+    this.activeBroadcast = null;
+    this.resumingRoom = '';
+    try { this.resumeHint = JSON.parse(sessionStorage.getItem('mw_active_live_broadcast') || 'null'); } catch { this.resumeHint = null; }
     this.directorySheet = new Sheet({
       title: t('liveDirectory'),
       className: 'live-directory-sheet',
@@ -722,13 +731,14 @@ export class LiveView {
     this.directoryEmpty.hidden = true;
     this.directorySheet.panel.classList.remove('is-empty');
     this.directoryRows.replaceChildren(...list.map(live => {
+      const owned = isOwnedLive(live, auth.userId);
       const face = h('span', { class: 'avatar', style: '--s:38px' });
       paintAvatar(face, live.host, 38);
       const viewers = live.viewerCount == null ? '–' : count(live.viewerCount);
       const watch = h('button', { class: 'live-directory-watch', type: 'button', onclick: () => {
         this.directorySheet.close();
         this.hooks.openRoom?.(live.room);
-      } }, t('liveWatch'));
+      } }, t(owned ? 'returnToLive' : 'liveWatch'));
       const listen = h('button', { class: 'live-directory-listen', type: 'button', onclick: async () => {
         listen.disabled = true;
         try {
@@ -741,6 +751,7 @@ export class LiveView {
           listen.disabled = false;
         }
       } }, t('liveListenWhileBrowsing'));
+      listen.hidden = owned;
       return h('article', { class: 'live-directory-room' }, face,
         h('div', { class: 'live-directory-copy' },
           h('strong', {}, displayName(live.host?.name)),
@@ -753,6 +764,11 @@ export class LiveView {
   open(room = null) {
     this.root.hidden = false;
     this.pending = room;
+    if (this.activeBroadcast && (!room || room === this.activeBroadcast.live.room)) {
+      this.activeBroadcast.restore();
+      this.root.hidden = true;
+      return;
+    }
     if (auth.signedIn()) loadLiveKit().catch(error => console.warn('[live] media warm-up failed', error));
     watchLives();
     lives.load().then(list => { if (!list) lives.refresh(); });
@@ -769,6 +785,21 @@ export class LiveView {
 
   #apply(list) {
     if (!list) return;
+    const ownedLive = list.find(live => live.room === this.resumeHint?.room && isOwnedLive(live, auth.userId))
+      || list.find(live => isOwnedLive(live, auth.userId));
+    if (!this.root.hidden && ownedLive && (!this.pending || this.pending === ownedLive.room)) {
+      if (this.activeBroadcast?.live.room === ownedLive.room) {
+        this.activeBroadcast.restore();
+        this.root.hidden = true;
+      } else if (this.resumingRoom !== ownedLive.room) {
+        this.resumingRoom = ownedLive.room;
+        this.root.hidden = true;
+        void this.#broadcast(ownedLive.title, ownedLive.mode, {}, ownedLive).finally(() => {
+          if (this.resumingRoom === ownedLive.room) this.resumingRoom = '';
+        });
+      }
+      return;
+    }
     this.empty.hidden = list.length > 0;
     this.goLiveBtn.hidden = list.length === 0;
     const before = this.pager.current?.room;
@@ -833,7 +864,7 @@ export class LiveView {
         if (slide._refs.choiceCount) slide._refs.choiceCount.textContent = count(session.viewers);
       } else await session.join();
       session.setAudioOnly(false);
-      if (slide._refs.entryChoice) slide._refs.entryChoice.hidden = session.host || session.stage !== 'audience';
+      if (slide._refs.entryChoice) slide._refs.entryChoice.hidden = true;
       this.#syncViewerLifecycle();
     }
     catch (error) {
@@ -950,6 +981,17 @@ export class LiveView {
       const button = event.target.closest('[data-act]');
       if (this.session && slide === this.activeSlide && streamControl(act, this.session, button, slide)) return;
       if (act === 'voice') this.voicePicker?.open();
+      else if (act === 'mute-audio') {
+        const session = this.session;
+        if (!session) return;
+        const muted = !session.audioMuted;
+        session.setAudioMuted(muted).then(() => {
+          slide._refs.sound.innerHTML = muted ? icon.muted : icon.sound;
+          slide._refs.sound.setAttribute('aria-label', t(muted ? 'liveUnmutePreview' : 'liveMutePreview'));
+          slide._refs.sound.title = t(muted ? 'liveUnmutePreview' : 'liveMutePreview');
+          slide._refs.sound.setAttribute('aria-pressed', String(muted));
+        }).catch(error => toast(error?.message || t('liveAudioUnavailable')));
+      }
       else if (act === 'retry') { if (slide === this.pager.slideAt(this.pager.index)) { this.#leave(); this.#join(); } }
       else if (act === 'close') this.hooks.onClose();
       else if (act === 'stage') {
@@ -1411,12 +1453,12 @@ export class LiveView {
     return sheet;
   }
 
-  async #broadcast(title, mode, initialSettings = {}) {
+  async #broadcast(title, mode, initialSettings = {}, existingLive = null) {
     this.close();
     const stage = liveChrome({ host: true });
     stage.classList.add('host-stage');
-    const room = `mw-${mode}-live-${crypto.randomUUID()}`;
-    const live = { room, title: title || t('live'), mode, initialSettings, host: { id: auth.userId, name: auth.name, avatar: profiles.peek(auth.userId)?.avatar || '' } };
+    const room = existingLive?.room || `mw-${mode}-live-${crypto.randomUUID()}`;
+    const live = existingLive || { room, title: title || t('live'), mode, initialSettings, host: { id: auth.userId, name: auth.name, avatar: profiles.peek(auth.userId)?.avatar || '' } };
     paintLive(stage, live);
     document.body.append(stage);
     const minimizeButton = h('button', {
@@ -1506,9 +1548,15 @@ export class LiveView {
       stage.removeEventListener('keydown', onHostActivity);
       stage.removeEventListener('touchstart', onHostActivity);
     };
-    const finish = async reason => {
+    const finish = async (reason, { endLive = true } = {}) => {
       if (finished) return;
       finished = true;
+      if (this.activeBroadcast?.live.room === room) this.activeBroadcast = null;
+      if (this.resumeHint?.room === room) this.resumeHint = null;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('mw_active_live_broadcast') || 'null');
+        if (saved?.room === room) sessionStorage.removeItem('mw_active_live_broadcast');
+      } catch {}
       stopHostLifecycle();
       wait.destroy();
       unbind();
@@ -1517,8 +1565,8 @@ export class LiveView {
       const localLeave = session.leave();
       let endError = null;
       let statusError = null;
-      const endRequest = session.end().catch(error => { endError = error; });
-      const statusRequest = endSession(room).catch(error => { statusError = error; });
+      const endRequest = endLive ? session.end().catch(error => { endError = error; }) : Promise.resolve();
+      const statusRequest = endLive ? endSession(room).catch(error => { statusError = error; }) : Promise.resolve();
       stage.remove();
       returnBar.remove();
       this.hooks.onClose();
@@ -1530,6 +1578,7 @@ export class LiveView {
       if (endError && statusError) toast(endError.message || statusError.message || t('liveUnavailable'));
       else if (reason) toast(reason);
     };
+    this.activeBroadcast = { live, stage, session, restore: restoreStage, finish };
     stage.addEventListener('click', async event => {
       const button = event.target.closest('[data-act]');
       const act = button?.dataset.act;
@@ -1601,22 +1650,28 @@ export class LiveView {
     });
     try {
       wait.start('broadcast', t('connectingLive'), { onCancel: () => { void finish(); } });
-      await createSession({ room, title: live.title, scope: live.initialSettings.scope });
+      if (!existingLive) {
+        await createSession({ room, title: live.title, scope: live.initialSettings.scope });
+        this.resumeHint = { room, title: live.title, mode };
+        try { sessionStorage.setItem('mw_active_live_broadcast', JSON.stringify(this.resumeHint)); } catch {}
+      }
       startHostLifecycle();
       await session.join();
-      const { admission, comments, layout, layoutStyle, allowRequests, showGuestSlots } = initialSettings;
-      try {
-        await session.control('settings', { admission, comments, layout, layoutStyle, allowRequests, showGuestSlots });
-      } catch (error) {
-        console.warn('[live] Could not apply preflight settings', error);
-        toast(t('liveSettingFailed'));
+      if (!existingLive) {
+        const { admission, comments, layout, layoutStyle, allowRequests, showGuestSlots } = initialSettings;
+        try {
+          await session.control('settings', { admission, comments, layout, layoutStyle, allowRequests, showGuestSlots });
+        } catch (error) {
+          console.warn('[live] Could not apply preflight settings', error);
+          toast(t('liveSettingFailed'));
+        }
       }
       wait.stop('broadcast');
     } catch (error) {
       wait.stop('broadcast');
       console.warn('[live] broadcast failed', error);
       toast(error?.name === 'NotAllowedError' ? t('cameraNeeded') : error.message || t('liveUnavailable'));
-      finish();
+      finish(undefined, { endLive: !existingLive });
     }
   }
 }

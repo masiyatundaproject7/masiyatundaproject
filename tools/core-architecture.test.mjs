@@ -20,6 +20,19 @@ const A = '11111111-1111-4111-8111-111111111111'; // public author
 const B = '22222222-2222-4222-8222-222222222222'; // private author
 const P = n => `aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12, '0')}`;
 
+test('LIVE entry opens the feed and owned broadcasts restore host mode', () => {
+  const main = readFileSync(new URL('../milkyway/app/main.js', import.meta.url), 'utf8');
+  const liveData = readFileSync(new URL('../milkyway/app/data/live.js', import.meta.url), 'utf8');
+  const liveView = readFileSync(new URL('../milkyway/app/ui/live-view.js', import.meta.url), 'utf8');
+  assert.match(main, /target\.id === 'liveEntry'\) \{ showLive\(\); return; \}/);
+  assert.match(liveData, /export const liveOwnerId = row => String\(row\?\.host_id \|\| row\?\.created_by/);
+  assert.match(liveView, /list\.find\(live => isOwnedLive\(live, auth\.userId\)\)/);
+  assert.match(liveView, /this\.activeBroadcast\.restore\(\)/);
+  assert.match(liveView, /new LiveSession\(live, \{ host: true, mode \}\)/);
+  assert.match(liveView, /class: 'icon-btn live-sound-toggle'/);
+  assert.match(liveView, /publicEntry = stage === 'audience' && session\.settings\.admission === 'open'/);
+});
+
 test('people search prioritizes new profiles, separates unique handles from names, and excludes contact details', () => {
   const search = readFileSync(new URL('../milkyway/app/data/messages.js', import.meta.url), 'utf8');
   const profiles = readFileSync(new URL('../milkyway/app/data/profiles.js', import.meta.url), 'utf8');

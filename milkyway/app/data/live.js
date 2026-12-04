@@ -8,6 +8,9 @@ export const isLiveSession = row => typeof row?.is_live === 'boolean'
   ? row.is_live
   : String(row?.status || '').toLowerCase() === 'live';
 
+export const liveOwnerId = row => String(row?.host_id || row?.created_by || row?.host?.id || '');
+export const isOwnedLive = (row, userId = auth.userId) => Boolean(userId && liveOwnerId(row) === String(userId));
+
 export async function withLiveStatusFallback(primary, fallback) {
   const result = await primary();
   return result?.error && isMissingColumn(result.error, 'is_live') ? fallback() : result;
@@ -59,15 +62,16 @@ async function fetchLives() {
     seenRooms.add(row.room_name); seenHosts.add(row.host_id);
     return true;
   });
-  const hosts = await profiles.many(visible.map(row => row.host_id));
+  const hosts = await profiles.many(visible.map(liveOwnerId));
   return visible.map(row => {
-    const profile = hosts.get(String(row.host_id));
+    const hostId = liveOwnerId(row);
+    const profile = hosts.get(hostId);
     const hostName = String(row.host_name || '').trim();
     return {
       id: row.id, room: row.room_name, title: row.title || '', startedAt: row.started_at,
       viewerCount: row.viewer_count == null || !Number.isFinite(Number(row.viewer_count)) ? null : Number(row.viewer_count),
       mode: /audio/.test(row.room_name) ? 'audio' : 'video',
-      host: { id: String(row.host_id), name: hostName || profile?.name || profile?.username || 'MilkyWay', avatar: profile?.avatar || '' },
+      host: { id: hostId, name: hostName || profile?.name || profile?.username || 'MilkyWay', avatar: profile?.avatar || '' },
     };
   });
 }
