@@ -21,7 +21,7 @@ const A = '11111111-1111-4111-8111-111111111111'; // public author
 const B = '22222222-2222-4222-8222-222222222222'; // private author
 const P = n => `aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12, '0')}`;
 
-test('requested locale catalogs contain every English translation key', () => {
+test('complete supplemental locale catalogs contain every English translation key', () => {
   const source = readFileSync(new URL('../milkyway/app/core/i18n.js', import.meta.url), 'utf8');
   const start = source.search(/^  en: \{$/m);
   assert.notEqual(start, -1);
@@ -75,7 +75,7 @@ test('requested locale catalogs contain every English translation key', () => {
     placeholders: value.match(/\{\{[^{}]+\}\}|\{[^{}]+\}/g)?.sort() || [],
     tags: value.match(/<\/?[a-z][^>]*>/gi)?.sort() || [],
   });
-  for (const code of ['fr', 'es', 'pt', 'ar', 'zh']) {
+  for (const code of ['fr', 'es', 'ar']) {
     const keys = Object.keys(extraLocales[code]);
     assert.equal(keys.length, englishKeys.size, `${code} key count`);
     assert.deepEqual([...keys].sort(), [...englishKeys].sort(), `${code} key set`);

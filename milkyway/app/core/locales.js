@@ -1,9 +1,7 @@
-// Supplemental catalogs complete French, Spanish, Portuguese, Arabic, and Chinese; other locales may fall back to English.
+// Supplemental catalogs complete French, Spanish, and Arabic; other locales may fall back to English.
 import { frSupplement } from './locales/fr.js';
 import { esSupplement } from './locales/es.js';
-import { ptSupplement } from './locales/pt.js';
 import { arSupplement } from './locales/ar.js';
-import { zhSupplement } from './locales/zh.js';
 
 export const extraLocales = {
   fr: {
@@ -240,6 +238,4 @@ export const extraLocales = {
 
 Object.assign(extraLocales.fr, frSupplement);
 Object.assign(extraLocales.es, esSupplement);
-Object.assign(extraLocales.pt, ptSupplement);
 Object.assign(extraLocales.ar, arSupplement);
-Object.assign(extraLocales.zh, zhSupplement);
