@@ -169,7 +169,9 @@ section { max-width: 1250px; margin: auto; padding: 80px 20px; }
 .contact h2 { color: var(--gold); font-size: 2.5rem; margin-bottom: 15px; }
 .contact a { color: var(--cyan); text-decoration: none; font-weight: 700; }
 
-footer { background: #01040a; color: var(--muted); text-align: center; padding: 25px 20px; border-top: 1px solid #0f172a; font-size: 0.9rem; }
+footer { display: flex; flex-direction: column; align-items: center; gap: 14px; background: #01040a; color: var(--muted); text-align: center; padding: 25px 20px; border-top: 1px solid #0f172a; font-size: 0.9rem; }
+footer .footer-download { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 20px; border: 1px solid var(--gold); border-radius: 9px; background: linear-gradient(120deg, var(--cyan), #f4d77a); color: var(--navy); font-weight: 900; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+footer .footer-download:hover, footer .footer-download:focus-visible { background: #fff; outline: 3px solid var(--cyan); outline-offset: 3px; }
 
 .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 3000; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
 .modal.open { display: flex; }
@@ -292,6 +294,16 @@ footer { background: #01040a; color: var(--muted); text-align: center; padding: 
 @media(max-width:700px){
   .service-card::after,.project-card-collapsible::after{right:14px;top:14px}
 }
+@media(max-width:900px){
+  .hero{min-height:max(85vh,700px);align-items:start}
+  .hero-slides{inset:0 0 145px}
+  .hero-slides img.solar-slide{object-fit:contain;object-position:center bottom}
+  .hero-content{padding:clamp(24px,5vh,42px) 20px 28px}
+}
+@media(max-width:700px){
+  footer{padding-right:104px}
+  footer .footer-download{width:100%;padding:12px 10px}
+}
 
 
 
@@ -357,7 +369,7 @@ footer { background: #01040a; color: var(--muted); text-align: center; padding: 
 <main>
   <section id="home" class="hero">
     <div class="hero-slides" id="heroSlides">
-      <img src="/slides/33886.webp" srcset="/slides/33886-720.webp 720w, /slides/33886.webp 1280w" sizes="100vw" alt="Solar Afrika" fetchpriority="high" decoding="async">
+      <img class="solar-slide" src="/slides/33886.webp" srcset="/slides/33886-720.webp 720w, /slides/33886.webp 1280w" sizes="100vw" alt="Solar Afrika" fetchpriority="high" decoding="async">
       <img data-src="/slides/33881.webp" data-srcset="/slides/33881-720.webp 720w, /slides/33881.webp 1280w" sizes="100vw" alt="Transport" decoding="async">
       <img data-src="/slides/33883.webp" data-srcset="/slides/33883-720.webp 720w, /slides/33883.webp 1280w" sizes="100vw" alt="Furniture" decoding="async">
       <img data-src="/slides/33882.webp" data-srcset="/slides/33882-720.webp 720w, /slides/33882.webp 1280w" sizes="100vw" alt="Repairs" decoding="async">
@@ -514,8 +526,10 @@ footer { background: #01040a; color: var(--muted); text-align: center; padding: 
 </main>
 
 <footer>
-  © 2026 Masiyatunda Co. Ltd. All rights reserved.
-  <a href="/privacy.html">Privacy policy</a> · <a href="/account-deletion.html">Request account deletion</a> · <a href="/milkyway-apk.html">Download MilkyWay APK</a>
+  <div class="footer-links">© 2026 Masiyatunda Co. Ltd. All rights reserved.
+    <a href="/privacy.html">Privacy policy</a> · <a href="/account-deletion.html">Request account deletion</a>
+  </div>
+  <a class="footer-download" href="/milkyway-apk.html">Download MilkyWay APK</a>
 </footer>
 
 <div class="modal" id="adminModal">
