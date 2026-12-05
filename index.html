@@ -93,21 +93,17 @@ header { position: sticky; top: 0; z-index: 1000; background: rgba(5, 19, 41, 0.
   background: var(--gold);
   outline: none;
 }
-.tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.tools { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: 0 0 auto; }
 .admin-btn, .app-btn { padding: 9px 15px; border-radius: 7px; border: 1px solid var(--gold); background: var(--gold); color: var(--navy); font-weight: 800; cursor: pointer; transition: 0.3s; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
 .admin-btn:hover, .app-btn:hover { background: #fff; color: var(--navy); }
 .app-btn { background: linear-gradient(135deg, #00d2ff, #d4af37); border-color: #00d2ff; gap: 8px; padding: 7px 12px; min-height: 42px; }
 .app-btn img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.22); }
 .app-btn .app-label { font-size: 14px; font-weight: 900; letter-spacing: .1px; }
-.app-combo { display: inline-flex; align-items: stretch; border-radius: 7px; box-shadow: 0 2px 10px rgba(0,210,255,.18); }
-.app-combo .app-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.app-dl { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; min-height: 42px; border: 1px solid #d4af37; border-left: 1px solid rgba(3,10,32,.35); border-radius: 0 7px 7px 0; background: linear-gradient(135deg, #d4af37, #f4d77a); color: var(--navy); font-size: 12px; font-weight: 900; text-decoration: none; white-space: nowrap; transition: 0.3s; }
+.app-dl { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; min-height: 42px; border: 1px solid #d4af37; border-radius: 7px; background: linear-gradient(135deg, #d4af37, #f4d77a); color: var(--navy); font-size: 12px; font-weight: 900; text-decoration: none; white-space: nowrap; transition: 0.3s; }
 .app-dl:hover, .app-dl:focus-visible { background: #fff; color: var(--navy); }
-@media (max-width: 700px){ .app-dl { padding: 0 7px; min-height: 38px; font-size: 11px; } }
 .tools .app-dl, .tools .app-dl:visited { color: var(--navy) !important; -webkit-text-fill-color: var(--navy); }
-@media (max-width: 560px){ .app-dl span { display: none; } .app-dl { padding: 0 8px; } }
-@media (max-width: 440px){ .app-combo .app-btn .app-label { display: none; } .v3-lang { max-width: 74px; } }
-@media (max-width: 700px){ .app-btn { padding: 6px 10px; gap: 6px; min-width: 122px; } .app-btn img { width: 25px; height: 25px; flex: 0 0 25px; } .app-btn .app-label { font-size: 12px; display:inline-block; } }
+@media (max-width: 700px){ .app-btn { padding: 6px 8px; gap: 5px; } .app-btn img { width: 25px; height: 25px; flex: 0 0 25px; } .app-btn .app-label { font-size: 12px; } .app-dl { padding: 0 9px; min-height: 38px; font-size: 11px; } }
+@media (max-width: 440px){ .v3-lang { max-width: 74px; } }
 .menu {
   display: inline-flex;
   align-items: center;
@@ -129,9 +125,10 @@ header { position: sticky; top: 0; z-index: 1000; background: rgba(5, 19, 41, 0.
 .menu-label { line-height: 1; }
 .links { max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; }
 .links .v3-lang { width: 100%; max-width: none; min-height: 44px; margin: 4px 0; }
-.links .app-combo { width: 100%; }
-.links .app-combo .app-btn { flex: 1; min-width: 0; justify-content: flex-start; }
-.links .app-combo .app-btn .app-label, .links .app-combo .app-dl span { display: inline-block; }
+.primary-nav { max-width: 1250px; margin: 0 auto; padding: 0 20px 10px; }
+.primary-links { display: flex; align-items: center; justify-content: center; gap: 4px; list-style: none; }
+.primary-links a { display: block; padding: 7px 12px; border-radius: 7px; color: #fff; text-decoration: none; font-weight: 700; white-space: nowrap; transition: .2s ease; }
+.primary-links a:hover, .primary-links a:focus-visible { color: var(--navy); background: var(--gold); outline: none; }
 
 .hero { min-height: 85vh; position: relative; display: grid; place-items: center; text-align: center; color: #fff; background: url('/img/hero-placeholder.webp') center/cover no-repeat; overflow: hidden; }
 .hero-overlay { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(11,59,128,0.25) 0%, rgba(3,10,23,0.88) 100%); }
@@ -199,20 +196,24 @@ footer { background: #01040a; color: var(--muted); text-align: center; padding: 
   .brand img { width:42px; height:42px; flex:0 0 42px; }
   .menu { flex:0 0 auto; }
   .tools { gap:6px; flex:0 0 auto; }
+  .primary-nav { width:100%; max-width:none; overflow-x:auto; padding:0 12px 8px; scrollbar-width:thin; }
+  .primary-links { width:max-content; justify-content:flex-start; }
   .v3-lang { padding:7px 8px; }
   .admin-btn { padding:8px 10px; }
-  .app-btn { min-width:0; }
   .links.open { left:0; right:0; width:100vw; max-width:100vw; top:58px; z-index:1100; }
 }
 @media(max-width:560px){
   .nav { padding:7px 9px; }
-  .brand span { font-size:.78rem; line-height:1.15; max-width:120px; }
+  .brand { flex:0 0 38px; }
+  .brand span { display:none; }
   .brand img { width:38px; height:38px; flex-basis:38px; }
   .menu { padding:7px 9px; font-size:1.1rem; }
   .v3-lang { max-width:82px; font-size:.78rem; }
   .app-btn { padding:5px 7px; gap:5px; min-height:38px; }
   .app-btn img { width:23px; height:23px; }
   .app-btn .app-label { font-size:11px; }
+  .app-dl { gap:0; padding:0 8px; }
+  .app-dl span:first-child { display:none; }
   .admin-btn { padding:7px 8px; font-size:.78rem; }
   .hero-content { width:100%; padding:45px 15px; }
   .hero h1 { font-size:clamp(2rem,9vw,3rem); line-height:1.08; }
@@ -220,6 +221,14 @@ footer { background: #01040a; color: var(--muted); text-align: center; padding: 
   .grid, .feed, .v3-grid { grid-template-columns:1fr; width:100%; }
   .card, .v3-card, .post { min-width:0; }
   .v3-form { padding:18px; }
+}
+@media(max-width:400px){
+  .app-btn img { display:none; }
+  .menu-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  .app-btn { gap:4px; padding:5px 6px; }
+  .app-btn .app-label { font-size:10px; }
+  .admin-btn { padding:7px 6px; }
+  .menu { padding:7px 7px; }
 }
 
 /* MASIYATUNDA V3 additions */
@@ -317,26 +326,31 @@ footer { background: #01040a; color: var(--muted); text-align: center; padding: 
       <span class="menu-icon" aria-hidden="true">☰</span>
       <span class="menu-label" data-i18n="navMenu">Menu</span>
     </button>
-    <ul class="links" id="navLinks" aria-label="Main navigation">
-      <li><a href="#home" data-i18n="navHome">Home</a></li>
-      <li><a href="#services" data-i18n="navServices">Services</a></li>
-      <li><a href="#projects" data-i18n="navProjects">Projects</a></li>
-      <li><a href="#about" data-i18n="navAbout">About</a></li>
+    <div class="tools">
+      <a class="app-btn" id="appOpen" href="/milkyway/" aria-label="Open MilkyWay Web App" title="Open MilkyWay Web App"><img src="/milkyway/icon-192.png" alt=""><span class="app-label" data-i18n="navWebApp">Web App</span></a>
+      <a class="app-dl" id="appDownload" href="/MilkyWay.apk" download="MilkyWay.apk" type="application/vnd.android.package-archive" aria-label="Download the MilkyWay Android app (APK)" title="Download the MilkyWay Android app (APK)"><span aria-hidden="true">↓</span><span data-i18n="appDownload">APK</span></a>
+      <button class="admin-btn" id="adminOpen" data-i18n="adminBtn">Admin</button>
+    </div>
+    <ul class="links" id="navLinks" aria-label="More navigation">
       <li><a href="#leadership" data-i18n="navLeadership">Board of Directors</a></li>
       <li><a href="#news" data-i18n="navNews">News</a></li>
       <li><a href="sanaa.html" data-i18n="navArts">Sanaa</a></li>
       <li><a href="media.html" data-i18n="navMedia">Media</a></li>
       <li><a href="#request" data-i18n="navRequest">Request Service</a></li>
-      <li><a href="#contact" data-i18n="navContact">Contact</a></li>
       <li class="nav-language"><select id="languageSelect" class="v3-lang" aria-label="Language">
         <option value="en">English</option>
         <option value="sw">Kiswahili</option>
       </select></li>
-      <li class="nav-app"><span class="app-combo"><a class="app-btn" id="appOpen" href="/milkyway/" aria-label="Open MilkyWay App" title="Open MilkyWay App"><img src="/milkyway/icon-192.png" alt=""><span class="app-label" data-i18n="navApp">MilkyWay App</span></a><a class="app-dl" id="appDownload" href="/MilkyWay.apk" download="MilkyWay.apk" type="application/vnd.android.package-archive" aria-label="Download the MilkyWay Android app (APK)" title="Download the MilkyWay Android app (APK)"><span aria-hidden="true">↓</span><span data-i18n="appDownload">APK</span></a></span></li>
     </ul>
-    <div class="tools">
-      <button class="admin-btn" id="adminOpen" data-i18n="adminBtn">Admin</button>
-    </div>
+  </nav>
+  <nav class="primary-nav" aria-label="Primary navigation">
+    <ul class="primary-links">
+      <li><a href="#home" data-i18n="navHome">Home</a></li>
+      <li><a href="#services" data-i18n="navServices">Services</a></li>
+      <li><a href="#projects" data-i18n="navProjects">Projects</a></li>
+      <li><a href="#about" data-i18n="navAbout">About</a></li>
+      <li><a href="#contact" data-i18n="navContact">Contact</a></li>
+    </ul>
   </nav>
 </header>
 
@@ -865,7 +879,7 @@ localStorage.setItem('masiyatunda_session', V3.sessionId);
 
 const I18N = {
   en:{
-    navMenu:'Menu',navApp:'MilkyWay App',appDownload:'APK',navHome:'Home',navServices:'Services',navProjects:'Projects',navAbout:'About',navLeadership:'Board of Directors',navNews:'News',navArts:'Arts',navMedia:'Media',navRequest:'Request Service',navContact:'Contact',appBtn:'MilkyWay App',
+    navMenu:'Menu',navApp:'MilkyWay App',navWebApp:'Web App',appDownload:'APK',navHome:'Home',navServices:'Services',navProjects:'Projects',navAbout:'About',navLeadership:'Board of Directors',navNews:'News',navArts:'Arts',navMedia:'Media',navRequest:'Request Service',navContact:'Contact',appBtn:'MilkyWay App',
     heroEyebrow:'GLOBAL TECHNOLOGY • SECURITY • MINING • LOGISTICS',
     heroTitle:'Technology for a Safer, Smarter Future',
     heroText:'Professional technology, security, mining, energy, and logistics solutions built for modern enterprises and global infrastructure.',
@@ -896,7 +910,7 @@ const I18N = {
     adminBtn:'Admin',mediaSmall:'MEDIA & ARTS',mediaTitle:'Gallery — Media & Creative Works',mediaIntro:'Photos, videos and creative works from Masiyatunda.'
   },
   sw:{
-    navMenu:'Menyu',navApp:'MilkyWay App',appDownload:'APK',navHome:'Nyumbani',navServices:'Huduma',navProjects:'Miradi',navAbout:'Kuhusu',navLeadership:'Bodi ya Wakurugenzi',navNews:'Habari',navArts:'Sanaa',navMedia:'Media',navRequest:'Omba Huduma',navContact:'Wasiliana',appBtn:'MilkyWay App',
+    navMenu:'Menyu',navApp:'MilkyWay App',navWebApp:'App ya Wavuti',appDownload:'APK',navHome:'Nyumbani',navServices:'Huduma',navProjects:'Miradi',navAbout:'Kuhusu',navLeadership:'Bodi ya Wakurugenzi',navNews:'Habari',navArts:'Sanaa',navMedia:'Media',navRequest:'Omba Huduma',navContact:'Wasiliana',appBtn:'MilkyWay App',
     heroEyebrow:'TEKNOLOJIA YA KIMATAIFA • USALAMA • MADINI • USAFIRI',
     heroTitle:'Teknolojia kwa Usalama na Maisha Bora',
     heroText:'Tunatoa suluhisho za teknolojia, usalama, madini, nishati na usafiri kwa biashara na miundombinu ya kisasa.',
