@@ -1,5 +1,10 @@
-// Additional MilkyWay languages. They cover the main screens (feed, Messages, calls, Nova menu & settings);
-// any string missing here falls back to English. English and Swahili (complete) live in i18n.js.
+// Supplemental catalogs complete French, Spanish, Portuguese, Arabic, and Chinese; other locales may fall back to English.
+import { frSupplement } from './locales/fr.js';
+import { esSupplement } from './locales/es.js';
+import { ptSupplement } from './locales/pt.js';
+import { arSupplement } from './locales/ar.js';
+import { zhSupplement } from './locales/zh.js';
+
 export const extraLocales = {
   fr: {
     feedLabel: 'Fil d’actualité', mainNavigation: 'Navigation principale', splashLabel: 'MilkyWay — Liberté. Vérité. Lumière.',
@@ -232,3 +237,9 @@ export const extraLocales = {
     incomingVideo: 'Gelen görüntülü arama', callEnded: 'Arama sona erdi', endCall: 'Kapat', back: 'Geri', update: 'Güncelle', wallet: 'Cüzdan',
   },
 };
+
+Object.assign(extraLocales.fr, frSupplement);
+Object.assign(extraLocales.es, esSupplement);
+Object.assign(extraLocales.pt, ptSupplement);
+Object.assign(extraLocales.ar, arSupplement);
+Object.assign(extraLocales.zh, zhSupplement);

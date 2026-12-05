@@ -15,10 +15,77 @@ import { identifyMediaFile, mediaInfo, openFilePicker } from '../milkyway/app/co
 import { checkDeployment } from '../milkyway/app/core/update-check.js';
 import { loadPublicPosts, portfolioMediaUrl, publicPostMatchesProfile } from '../milkyway/app/data/public-posts.js';
 import { calculateCropSourceRect } from '../milkyway/app/ui/profile-crop-math.js';
+import { extraLocales } from '../milkyway/app/core/locales.js';
 
 const A = '11111111-1111-4111-8111-111111111111'; // public author
 const B = '22222222-2222-4222-8222-222222222222'; // private author
 const P = n => `aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12, '0')}`;
+
+test('requested locale catalogs contain every English translation key', () => {
+  const source = readFileSync(new URL('../milkyway/app/core/i18n.js', import.meta.url), 'utf8');
+  const start = source.search(/^  en: \{$/m);
+  assert.notEqual(start, -1);
+  let depth = 1;
+  let index = source.indexOf('{', start) + 1;
+  const englishKeys = new Set();
+  const englishValues = new Map();
+  while (index < source.length && depth > 0) {
+    const character = source[index];
+    if (character === "'" || character === '"' || character === '`') {
+      const quote = character;
+      index++;
+      while (index < source.length) {
+        if (source[index] === '\\') { index += 2; continue; }
+        if (source[index++] === quote) break;
+      }
+      continue;
+    }
+    if (source.startsWith('//', index)) {
+      const newline = source.indexOf('\n', index + 2);
+      index = newline < 0 ? source.length : newline + 1;
+      continue;
+    }
+    if (depth === 1 && /[A-Za-z_$]/.test(character)) {
+      const match = /^[A-Za-z_$][\w$]*/.exec(source.slice(index));
+      const key = match[0];
+      let next = index + key.length;
+      while (/\s/.test(source[next] || '')) next++;
+      if (source[next] === ':') {
+        next++;
+        while (/\s/.test(source[next] || '')) next++;
+        if (source[next] === "'") {
+          englishKeys.add(key);
+          let end = next + 1;
+          while (end < source.length) {
+            if (source[end] === '\\') { end += 2; continue; }
+            if (source[end++] === "'") break;
+          }
+          englishValues.set(key, source.slice(next + 1, end - 1));
+        }
+      }
+      index += key.length;
+      continue;
+    }
+    if (character === '{') depth++;
+    else if (character === '}') depth--;
+    index++;
+  }
+  assert.equal(englishKeys.size, 918);
+  const tokens = value => ({
+    placeholders: value.match(/\{\{[^{}]+\}\}|\{[^{}]+\}/g)?.sort() || [],
+    tags: value.match(/<\/?[a-z][^>]*>/gi)?.sort() || [],
+  });
+  for (const code of ['fr', 'es', 'pt', 'ar', 'zh']) {
+    const keys = Object.keys(extraLocales[code]);
+    assert.equal(keys.length, englishKeys.size, `${code} key count`);
+    assert.deepEqual([...keys].sort(), [...englishKeys].sort(), `${code} key set`);
+    for (const [key, value] of Object.entries(extraLocales[code])) {
+      assert.equal(typeof value, 'string', `${code}.${key} must be a string`);
+      assert.notEqual(value.trim(), '', `${code}.${key} must not be empty`);
+      assert.deepEqual(tokens(value), tokens(englishValues.get(key)), `${code}.${key} placeholders and HTML tags`);
+    }
+  }
+});
 
 test('LIVE entry opens the feed and owned broadcasts restore host mode', () => {
   const main = readFileSync(new URL('../milkyway/app/main.js', import.meta.url), 'utf8');

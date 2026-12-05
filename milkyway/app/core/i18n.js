@@ -755,7 +755,7 @@ export const t = key => typeof key === 'string' && Object.prototype.hasOwnProper
 
 const localizedAttributes = ['aria-label', 'aria-description', 'placeholder', 'title'];
 const userContentSelector = [
-  '.chat-text', '.call-name', '.comment p', '.explore-post-caption', '.group-member-name',
+  '.chat-text', '.call-name', '.comment p', '.explore-post-caption', '.group-member-name', '.msg p',
   '.group-message-sender', '.live-cell-name', '.live-comments', '.live-guest-name',
   '.live-host-name', '.live-request-name', '.lc-person-name', '.meta-caption', '.meta-name',
   '.profile-bio', '.profile-names', '.pv-caption', '.pv-text', '.text-card',
@@ -782,19 +782,41 @@ function translationMap(from, to) {
 function translateRenderedContent(root, from, to) {
   if (!root) return;
   const replacements = translationMap(from, to);
+  const phrasePattern = [...replacements.keys()].sort((a, b) => b.length - a.length)
+    .map(source => source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|');
+  const translatePhrases = value => phrasePattern
+    ? value.replace(new RegExp(phrasePattern, 'g'), source => replacements.get(source))
+    : value;
+  const translateJoinedLabel = value => {
+    if (!/[·→—:]/.test(value)) return value;
+    return value.split(/([·→—:])/).map(part => {
+      const trimmed = part.trim();
+      const replacement = replacements.get(trimmed);
+      return replacement ? part.replace(trimmed, replacement) : part;
+    }).join('');
+  };
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let textNode;
   while ((textNode = walker.nextNode())) {
     if (textNode.parentElement?.closest(`script, style, [contenteditable="true"], ${userContentSelector}`)) continue;
-    const translated = replacements.get(textNode.nodeValue);
-    if (translated != null && translated !== textNode.nodeValue) textNode.nodeValue = translated;
+    const original = textNode.nodeValue;
+    const exact = replacements.get(original);
+    const joined = exact == null ? translateJoinedLabel(original) : exact;
+    const translated = joined !== original
+      ? joined
+      : textNode.parentElement?.matches('[role="status"], [aria-live], .mw-wait-status')
+        ? translatePhrases(original)
+        : original;
+    if (translated !== textNode.nodeValue) textNode.nodeValue = translated;
   }
   root.querySelectorAll('*').forEach(node => {
     for (const attribute of localizedAttributes) {
       const value = node.getAttribute(attribute);
       if (value == null) continue;
-      const translated = replacements.get(value);
+      const translated = replacements.get(value)
+        || (attribute === 'aria-label' || attribute === 'aria-description' ? translatePhrases(value) : value);
       if (translated != null && translated !== value) node.setAttribute(attribute, translated);
     }
   });
