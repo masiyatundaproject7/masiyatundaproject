@@ -116,12 +116,14 @@ export async function sendOneViewText(peer, body) {
   return message;
 }
 
-export async function sendDirectMedia(peer, { file, noteType = '', viewOnce = false, peaks = [] } = {}) {
+export async function sendDirectMedia(peer, { file, noteType = '', viewOnce = false, peaks = [], duration = 0, walkie = false } = {}) {
   const id = crypto.randomUUID();
   const uploaded = await uploadChatMedia(file, { id, viewOnce });
   const messageType = noteType || uploaded.messageType;
   const labels = { image: 'Photo', video: 'Video', audio: 'Audio', voice_note: 'Voice note', video_note: 'Video note' };
-  const metadata = noteType === 'voice_note' ? { waveform: peaks.slice(0, 120) } : {};
+  const metadata = noteType === 'voice_note'
+    ? { waveform: peaks.slice(0, 120), ...(walkie ? { walkie: true, duration } : {}) }
+    : {};
   try {
     let message;
     if (viewOnce) {
@@ -135,6 +137,7 @@ export async function sendDirectMedia(peer, { file, noteType = '', viewOnce = fa
         body: {
           id, sender_id: auth.userId, receiver_id: peer, body: labels[messageType] || labels[uploaded.messageType],
           message_type: messageType, media_url: uploaded.url, media_type: uploaded.mediaType, media_metadata: metadata,
+          duration: messageType === 'voice_note' ? Math.max(0, Math.floor(Number(duration) || 0)) : 0,
         },
       });
       message = Array.isArray(rows) ? rows[0] : rows;

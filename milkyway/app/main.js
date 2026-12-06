@@ -63,6 +63,7 @@ const giftTray = lazy(() => import('./ui/gift-tray.js').then(m => new m.GiftTray
   onTopUp: () => novaMenu().then(menu => menu.openWallet()),
 })));
 const inboxView = lazy(() => import('./ui/inbox-view.js').then(m => new m.InboxView()));
+const walkieView = lazy(() => import('./ui/walkie-talkie.js').then(m => new m.WalkieTalkieView($('walkieView'))));
 const isAdminProfile = profile => Boolean(
   auth.user?.app_metadata?.is_admin === true
   || auth.user?.app_metadata?.role === 'admin'
@@ -341,8 +342,10 @@ function setNav(name) {
 }
 function showHome() {
   if (liveView.loaded()) liveView().then(view => view.close());
+  if (walkieView.loaded()) walkieView().then(view => view.close());
   $('liveView').hidden = true;
   $('exploreView').hidden = true;
+  $('walkieView').hidden = true;
   $('feedView').hidden = false;
   shell.dataset.view = 'home';
   syncPlayback();
@@ -352,8 +355,10 @@ function showHome() {
 }
 function showLive(room = null) {
   if (!requireLogin()) return;
+  if (walkieView.loaded()) walkieView().then(view => view.close());
   $('feedView').hidden = true;
   $('exploreView').hidden = true;
+  $('walkieView').hidden = true;
   $('liveView').hidden = false;
   shell.dataset.view = 'live';
   syncPlayback();
@@ -374,9 +379,11 @@ function openGoLive() {
 }
 function showExplore() {
   if (liveView.loaded()) liveView().then(view => view.close());
+  if (walkieView.loaded()) walkieView().then(view => view.close());
   if (location.hash.startsWith('#live')) history.replaceState(null, '', location.pathname + location.search);
   $('feedView').hidden = true;
   $('liveView').hidden = true;
+  $('walkieView').hidden = true;
   $('exploreView').hidden = false;
   shell.dataset.view = 'explore';
   syncPlayback();
@@ -386,6 +393,23 @@ function showExplore() {
     toast(t('exploreLoadFailed'));
   });
 }
+function showWalkie(person = null) {
+  if (!requireLogin()) return;
+  if (liveView.loaded()) liveView().then(view => view.close());
+  if (location.hash.startsWith('#live')) history.replaceState(null, '', location.pathname + location.search);
+  $('feedView').hidden = true;
+  $('liveView').hidden = true;
+  $('exploreView').hidden = true;
+  $('walkieView').hidden = false;
+  shell.dataset.view = 'walkie';
+  syncPlayback();
+  setNav('walkie');
+  walkieView().then(view => view.open(person)).catch(error => {
+    console.error('[walkie] page could not be opened', error);
+    toast(error?.message || t('walkieLoadFailed'));
+  });
+}
+addEventListener('mw:open-walkie', event => showWalkie(event.detail || null));
 
 function openNotificationUrl(value) {
   let target;
@@ -555,6 +579,7 @@ document.addEventListener('click', event => {
       toast(error?.message || t('retry'));
     }
   }
+  else if (nav === 'walkie') showWalkie();
   else if (nav === 'me') openProfile();
 });
 

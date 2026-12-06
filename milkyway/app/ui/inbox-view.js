@@ -15,10 +15,10 @@ import { GroupChatSheet, GroupCreateSheet, joinAndOpenGroup } from './group-view
 import { ChatComposer, mediaMessageContent } from './chat-composer.js';
 import { WatchParty, watchableUrl } from './watch-party.js';
 import { bindLongPress } from './long-press.js';
-import { WalkieTalkieView } from './walkie-talkie.js';
 
 const phoneIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z"/></svg>';
 const backIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 4.6 14 3.2 5.2 12l8.8 8.8 1.4-1.4L8 12z"/></svg>';
+const dispatchWalkie = person => dispatchEvent(new CustomEvent('mw:open-walkie', { detail: person || null }));
 /** Avatar with a green dot while that person is active. */
 function presenceAvatar(person, size) {
   const node = h('span', { class: 'presence-avatar', 'data-presence': person.id });
@@ -47,12 +47,12 @@ export class InboxView {
           h('button', {
             class: 'pill-btn inbox-walkie-action', type: 'button',
             'aria-label': t('walkieTalkie'), title: t('walkieTalkie'),
-            onclick: () => this.chat.walkie.open(),
+            onclick: () => this.#openWalkie(),
           }, h('span', { html: icon.mic }), t('walkieTalkie')),
           h('button', { class: 'pill-btn', type: 'button', onclick: () => this.createGroup.open() }, h('span', { html: icon.plus }), t('createGroup')),
           h('button', { class: 'pill-btn hot', type: 'button', onclick: () => this.#toggleSearch() }, h('span', { html: icon.plus }), t('newChat')))),
       this.searchBox, this.discoverBox, this.groupSection, this.list);
-    this.chat = new ChatSheet();
+    this.chat = new ChatSheet({ onOpenWalkie: person => this.#openWalkie(person) });
     this.groupChat = new GroupChatSheet({
       onChanged: () => this.#loadGroups(),
       onDeleted: groupId => this.#removeGroupLocally(groupId),
@@ -90,6 +90,12 @@ export class InboxView {
     });
     this.#loadGroups().catch(error => console.error('[messages] group list load failed', error));
     presence.start().catch(error => console.error('[messages] presence startup failed', error));
+  }
+
+  #openWalkie(person = null) {
+    this.chat?.sheet.close();
+    this.sheet.close();
+    dispatchWalkie(person);
   }
 
   async #loadGroups() {
@@ -256,8 +262,9 @@ export class InboxView {
 }
 
 class ChatSheet {
-  constructor() {
-    this.sheet = new Sheet({ title: '', className: 'chat-sheet', onClose: () => { this.peer = null; this.messageDeleteSheet.close(); this.composer.cancelRecording(); this.walkie.detachFromDm(); this.watchParty.leave().catch(error => console.error('[chat] Watch Together cleanup failed', error)); this.#clearRevealed(); } });
+  constructor({ onOpenWalkie } = {}) {
+    this.onOpenWalkie = onOpenWalkie;
+    this.sheet = new Sheet({ title: '', className: 'chat-sheet', onClose: () => { this.peer = null; this.messageDeleteSheet.close(); this.composer.cancelRecording(); this.watchParty.leave().catch(error => console.error('[chat] Watch Together cleanup failed', error)); this.#clearRevealed(); } });
     this.sheet.heading.hidden = true;
     this.name = h('b', {});
     this.state = h('small', { class: 'muted' });
@@ -284,8 +291,15 @@ class ChatSheet {
       onSendText: (text, viewOnce) => this.#send(text, viewOnce),
       onSendMedia: media => this.#sendMedia(media),
     });
-    this.walkie = new WalkieTalkieView();
     this.watchParty = new WatchParty();
+    this.composer.walkieSlot.append(h('button', {
+      class: 'icon-btn chat-call',
+      type: 'button',
+      'aria-label': t('walkieTalkie'),
+      title: t('walkieTalkie'),
+      html: icon.mic,
+      onclick: () => this.onOpenWalkie?.(this.peer),
+    }));
     const iconBtn = (label, html, onclick) => h('button', { class: 'icon-btn chat-call', type: 'button', 'aria-label': label, title: label, html, onclick });
     let callMenuButton;
     const closeCallMenu = () => {
@@ -323,7 +337,6 @@ class ChatSheet {
       this.watchParty.join('dm', person.id).catch(error => console.error('[chat] Watch Together setup failed', error));
       this.#clearRevealed();
       this.peer = { ...person, ...(profiles.peek(person.id) || {}), ...person };
-      this.walkie.attachToDm(this.peer, this.composer.walkieSlot);
       this.name.textContent = this.peer.name || 'MilkyWay';
       this.face.replaceChildren(presenceAvatar(this.peer, 38));
       this.#paintState();

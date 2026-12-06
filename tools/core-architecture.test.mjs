@@ -71,7 +71,7 @@ test('complete supplemental locale catalogs contain every English translation ke
     else if (character === '}') depth--;
     index++;
   }
-  assert.equal(englishKeys.size, 918);
+  assert.equal(englishKeys.size, 942);
   const tokens = value => ({
     placeholders: value.match(/\{\{[^{}]+\}\}|\{[^{}]+\}/g)?.sort() || [],
     tags: value.match(/<\/?[a-z][^>]*>/gi)?.sort() || [],
@@ -562,42 +562,55 @@ test('DM media notes include private one-view storage and recording controls', (
   assert.match(api, /mw_message_complete_once/);
 });
 
-test('Walkie-Talkie uses hold-to-record controls and sends through DM and protected group pipelines', () => {
+test('Walkie-Talkie page keeps push-to-talk, realtime history and replay in one protected view', () => {
   const walkie = readFileSync(new URL('../milkyway/app/ui/walkie-talkie.js', import.meta.url), 'utf8');
   const groups = readFileSync(new URL('../milkyway/app/data/groups.js', import.meta.url), 'utf8');
   const main = readFileSync(new URL('../milkyway/app/main.js', import.meta.url), 'utf8');
   const shell = readFileSync(new URL('../milkyway/index.html', import.meta.url), 'utf8');
   const composer = readFileSync(new URL('../milkyway/app/ui/chat-composer.js', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../milkyway/app/app.css', import.meta.url), 'utf8');
+  const inbox = readFileSync(new URL('../milkyway/app/ui/inbox-view.js', import.meta.url), 'utf8');
   assert.match(walkie, /pointerdown/);
   assert.match(walkie, /pointerup/);
   assert.match(walkie, /sendDirectMedia/);
   assert.match(walkie, /sendGroupWalkie/);
-  assert.match(walkie, /loadLatestGroupWalkie/);
+  assert.match(walkie, /loadGroupWalkieHistory/);
+  assert.match(walkie, /onMessage/);
   assert.match(walkie, /downloadGroupWalkie/);
-  assert.match(walkie, /#stopGroupListening/);
+  assert.match(walkie, /walkie-feed/);
+  assert.match(walkie, /walkie-unlock/);
+  assert.match(walkie, /walkieReplay/);
+  assert.match(walkie, /autoPlay\.checked/);
   assert.match(groups, /filter: `group_id=eq\.\$\{id\}`/);
   assert.match(groups, /removeChannel\(entry\.channel\)/);
   assert.match(walkie, /cancelRecording\(\)/);
-  assert.match(main, /#walkieEntry/);
-  assert.match(shell, /id="walkieEntry"/);
-  assert.match(shell, /class="walkie-label"[^>]*>Walkie-Talkie<\/span>/);
+  assert.match(main, /function showWalkie\(person = null\)/);
+  assert.match(main, /else if \(nav === 'walkie'\) showWalkie\(\)/);
+  assert.match(shell, /id="walkieView"/);
+  assert.match(shell, /data-nav="walkie"/);
+  assert.match(inbox, /mw:open-walkie/);
   assert.match(composer, /chat-video-note/);
   assert.match(styles, /\.dm-composer-actions \.chat-video-note \{[^}]*#c92f50/);
-  assert.match(styles, /\.walkie-label \{[^}]*font-size: 9px/);
-  assert.match(styles, /\.walkie-entry\.hide-label \.walkie-label \{ display: none; \}/);
+  assert.match(styles, /\.walkie-view \{/);
+  assert.match(styles, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
   assert.match(styles, /\.walkie-talk-button/);
 });
 
 test('Group Walkie audio is membership-authorized and stored privately', () => {
   const migration = readFileSync(new URL('../supabase/migrations/20261210_milkyway_group_walkie.sql', import.meta.url), 'utf8');
   const groups = readFileSync(new URL('../api/milkyway-groups.js', import.meta.url), 'utf8');
+  const walkieSchema = readFileSync(new URL('../supabase/migrations/20261224_milkyway_walkie_transmissions.sql', import.meta.url), 'utf8');
   const media = readFileSync(new URL('../milkyway/app/data/chat-media.js', import.meta.url), 'utf8');
   assert.match(migration, /'mw-group-walkie', 'mw-group-walkie', false/);
   assert.match(migration, /mw_dm_is_group_member/);
   assert.match(groups, /requireActiveGroupMember/);
   assert.match(groups, /body\.storagePath !== storagePath/);
   assert.match(groups, /walkie-history/);
+  assert.match(groups, /Number\.isInteger\(duration\)/);
+  assert.match(groups, /duration,?$/m);
+  assert.match(walkieSchema, /add column if not exists duration integer not null default 0/);
+  assert.match(walkieSchema, /alter publication supabase_realtime add table public\.mw_messages/);
+  assert.match(walkieSchema, /alter publication supabase_realtime add table public\.mw_dm_group_messages/);
   assert.match(media, /from\('mw-group-walkie'\)\.download/);
   assert.match(media, /from\('mw-group-walkie'\)\.upload/);
 });
@@ -2523,8 +2536,9 @@ test('registration prompts on protected actions without persistent guest feed bu
   assert.doesNotMatch(authCss, /\.auth-entry/);
   assert.match(main, /function showLive\(room = null\) \{\s*if \(!requireLogin\(\)\) return;/);
   assert.match(main, /function requireLogin\(force = false\) \{\s*if \(!force && auth\.signedIn\(\)\) return true;/);
-  assert.match(main, /if \(target\.id === 'walkieEntry'\) \{\s*if \(requireLogin\(\)\)/);
-  assert.match(main, /nav === 'inbox'.*requireLogin\(\)/);
+  assert.match(main, /function showWalkie\(person = null\) \{\s*if \(!requireLogin\(\)\) return;/);
+  assert.match(main, /else if \(nav === 'walkie'\) showWalkie\(\)/);
+  assert.match(main, /nav === 'inbox'[\s\S]*?requireLogin\(\)/);
   assert.match(main, /else if \(nav === 'me'\) openProfile\(\)/);
   assert.match(feed, /#like\(post, on\) \{\s*if \(!this\.hooks\.requireLogin\(\)\) return;/);
   assert.match(comments, /if \(!body \|\| !this\.requireLogin\(\)\) return;/);

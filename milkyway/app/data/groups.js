@@ -126,13 +126,13 @@ export async function sendGroupMedia(group, { file, noteType = '', viewOnce = fa
   }
 }
 
-export async function sendGroupWalkie(group, file) {
+export async function sendGroupWalkie(group, file, duration = 0) {
   const id = crypto.randomUUID();
   const uploaded = await uploadGroupWalkieMedia(group, file, id);
   try {
     const data = await request('walkie', {
       method: 'POST',
-      body: { group, id, storagePath: uploaded.path, mediaType: uploaded.mediaType },
+      body: { group, id, storagePath: uploaded.path, mediaType: uploaded.mediaType, duration },
     });
     return data?.message;
   } catch (error) {
@@ -143,9 +143,14 @@ export async function sendGroupWalkie(group, file) {
   }
 }
 
-export async function loadLatestGroupWalkie(group) {
+export async function loadGroupWalkieHistory(group) {
   const data = await request('walkie-history', { timeout: 12000 }, `&group=${encodeURIComponent(group)}`);
-  return data?.message || null;
+  return data?.messages || [];
+}
+
+export async function loadLatestGroupWalkie(group) {
+  const messages = await loadGroupWalkieHistory(group);
+  return messages[0] || null;
 }
 
 export async function downloadGroupWalkie(group, sender, id) {
@@ -209,7 +214,16 @@ async function connectGroup(id, entry) {
         const message = payload.eventType === 'DELETE' ? payload.old : payload.new;
         notify(entry.listeners, { type: payload.eventType, message });
       })
-      .subscribe();
+      .subscribe(status => {
+        if (!['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)
+          || entry.channel !== scopedChannel || groupChannels.get(id) !== entry) return;
+        entry.channel = null;
+        console.warn(`[walkie] group realtime ${status.toLowerCase()}.`);
+        void removeChannel(scopedChannel);
+        setTimeout(() => {
+          if (groupChannels.get(id) === entry && entry.listeners.size) connectGroup(id, entry);
+        }, 1200);
+      });
     entry.channel = scopedChannel;
   } catch (error) {
     console.warn('[walkie] group realtime connection failed', error);

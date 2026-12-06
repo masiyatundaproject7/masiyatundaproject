@@ -314,8 +314,12 @@ export default route({
     const group = requireUuid(String(body.group || ''), 'group');
     const id = requireUuid(String(body.id || ''), 'message');
     const mediaType = String(body.mediaType || '').split(';', 1)[0].trim().toLowerCase();
+    const duration = Number(body.duration);
     if (!['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/wav'].includes(mediaType)) {
       throw new ApiError(400, 'Unsupported Walkie-Talkie audio type.');
+    }
+    if (!Number.isInteger(duration) || duration < 1 || duration > 180) {
+      throw new ApiError(400, 'Walkie-Talkie duration must be between 1 and 180 seconds.');
     }
     const storagePath = `${group}/${ctx.user.id}/${id}`;
     if (body.storagePath !== storagePath) throw new ApiError(400, 'Invalid Walkie-Talkie upload path.');
@@ -323,7 +327,7 @@ export default route({
     const row = {
       id, group_id: group, sender_id: ctx.user.id, body: 'Walkie-Talkie transmission',
       message_type: 'voice_note', media_url: '', media_type: mediaType,
-      media_metadata: { walkie: true, storage_path: storagePath },
+      media_metadata: { walkie: true, storage_path: storagePath, duration }, duration,
     };
     const rows = await ctx.rest('mw_dm_group_messages?on_conflict=id', {
       method: 'POST', body: row, returning: true,
@@ -336,16 +340,16 @@ export default route({
     await requireActiveGroupMember(ctx, group);
     const walkieFilter = encodeURIComponent('media_metadata->>walkie');
     const rows = await ctx.rest(
-      `mw_dm_group_messages?select=id,group_id,sender_id,body,created_at,message_type,media_type,media_metadata&group_id=${eq(group)}&message_type=eq.voice_note&${walkieFilter}=eq.true&order=created_at.desc&limit=100`,
+      `mw_dm_group_messages?select=id,group_id,sender_id,body,created_at,message_type,media_url,media_type,media_metadata,duration&group_id=${eq(group)}&message_type=eq.voice_note&${walkieFilter}=eq.true&order=created_at.desc&limit=100`,
     );
-    const message = (rows || []).find(row => row.media_metadata?.storage_path === `${group}/${row.sender_id}/${row.id}`);
-    return { message: message || null };
+    const messages = (rows || []).filter(row => row.media_metadata?.storage_path === `${group}/${row.sender_id}/${row.id}`);
+    return { messages };
   },
 
   messages: async ({ ctx, query, body }) => {
     const group = groupId(body, query);
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 100, 1), 200);
-    const rows = await ctx.rest(`mw_dm_group_messages?select=id,sender_id,body,created_at,edited_at,message_type,media_url,media_type,media_metadata,view_once,viewed_at&group_id=${eq(group)}&order=created_at.desc&limit=${limit}`);
+    const rows = await ctx.rest(`mw_dm_group_messages?select=id,sender_id,body,created_at,edited_at,message_type,media_url,media_type,media_metadata,duration,view_once,viewed_at&group_id=${eq(group)}&order=created_at.desc&limit=${limit}`);
     return { messages: rows || [] };
   },
 
