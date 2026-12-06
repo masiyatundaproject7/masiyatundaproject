@@ -2875,7 +2875,9 @@ alter table public.mw_live_room_settings
   alter column host_id drop default,
   alter column guest_layout drop default,
   alter column auto_accept_requests drop default,
-  alter column who_can_join drop default;
+  alter column who_can_join drop default,
+  alter column room_id drop not null,
+  alter column host_id drop not null;
 
 alter table public.mw_live_room_settings
   alter column room_id type uuid using case
@@ -2922,6 +2924,21 @@ set room_id = coalesce(room_settings.room_id, session.id),
     host_id = coalesce(room_settings.host_id, session.host_id)
 from public.mw_video_live_sessions as session
 where room_settings.room_name = session.room_name;
+
+do $$
+begin
+  if exists (
+    select 1
+    from public.mw_live_room_settings
+    where host_id is null
+  ) then
+    raise notice 'Some settings rows have no matching live session; host_id remains nullable for those legacy rows.';
+  else
+    alter table public.mw_live_room_settings
+      alter column host_id set not null;
+  end if;
+end
+$$;
 
 update public.mw_live_room_settings
 set guest_layout = case
