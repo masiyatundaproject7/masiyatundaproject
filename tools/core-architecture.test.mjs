@@ -1997,6 +1997,9 @@ test('LIVE settings tolerate missing tables and map typed and legacy settings', 
     assert.match(migration, new RegExp(`\\b${column}\\b`, 'i'));
   }
   assert.match(migration, /create table if not exists public\.mw_live_room_settings/i);
+  assert.match(migration, /alter column guest_layout type integer using case[\s\S]*guest_layout::text::integer/i);
+  assert.match(migration, /alter column auto_accept_requests type boolean using/i);
+  assert.match(migration, /alter column who_can_join type text using/i);
   assert.match(migration, /mw_live_settings_read[\s\S]*for select to authenticated/i);
   assert.match(migration, /mw_live_settings_host[\s\S]*for all to authenticated/i);
   assert.match(migration, /notify pgrst, 'reload schema'/i);

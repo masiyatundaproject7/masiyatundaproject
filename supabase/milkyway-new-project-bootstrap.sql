@@ -2867,6 +2867,33 @@ alter table public.mw_live_room_settings
   add column if not exists who_can_join text,
   add column if not exists updated_at timestamptz not null default now();
 
+alter table public.mw_live_room_settings
+  alter column room_id drop default,
+  alter column host_id drop default,
+  alter column guest_layout drop default,
+  alter column auto_accept_requests drop default,
+  alter column who_can_join drop default;
+
+alter table public.mw_live_room_settings
+  alter column room_id type uuid using case
+    when coalesce(room_id::text, '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then room_id::text::uuid
+    else null
+  end,
+  alter column host_id type uuid using case
+    when coalesce(host_id::text, '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then host_id::text::uuid
+    else null
+  end,
+  alter column guest_layout type integer using case
+    when coalesce(guest_layout::text, '') ~ '^[0-9]{1,9}$'
+      then greatest(2, least(9, guest_layout::text::integer))
+    else 9
+  end,
+  alter column auto_accept_requests type boolean using
+    lower(coalesce(auto_accept_requests::text, '')) in ('true', 't', 'yes', '1'),
+  alter column who_can_join type text using who_can_join::text;
+
 with room_hosts as (
   select room_name, min(host_id::text)::uuid as host_id
   from public.mw_video_live_sessions
@@ -2895,7 +2922,7 @@ where room_settings.room_name = session.room_name;
 
 update public.mw_live_room_settings
 set guest_layout = case
-      when coalesce(settings ->> 'layout', '') ~ '^[0-9]+$'
+      when coalesce(settings ->> 'layout', '') ~ '^[0-9]{1,9}$'
         then greatest(2, least(9, (settings ->> 'layout')::integer))
       else coalesce(guest_layout, 9)
     end,
