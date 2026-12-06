@@ -8,6 +8,7 @@ import liveRoom from '../api/milkyway-live-room.js';
 import callApi from '../api/milkyway-call.js';
 import livekitToken from '../api/milkyway-livekit-token.js';
 import { runApi } from '../api/_lib/fetch-adapter.js';
+import { loadLiveSettingsState } from '../api/_lib/live-policy.js';
 import { accessToken, closeRoom, livekitConfigurationError, livekitConfigured, livekitUrl, livekitUsable, SCREEN_SHARE } from '../api/_lib/livekit.js';
 import { postShareResponse } from '../api/_lib/post-share.js';
 import { assertRoomAccess } from '../milkyway/app/core/livekit-access.js';
@@ -158,7 +159,7 @@ test('sign-in keeps stored sessions, bypasses cached Supabase responses, and dis
   assert.match(cache, /request\.headers\.has\('apikey'\)/);
   assert.match(cache, /const supabaseServiceRequest = address\.hostname\.endsWith\('\.supabase\.co'\)/);
   assert.match(cache, /SUPABASE_SDK\.test\(address\.pathname\)\) event\.respondWith\(freshAsset\(event, cdn\)\)/);
-  assert.match(worker, /milkyway-v259-orbit-audio-wait-overlay/);
+  assert.match(worker, /milkyway-v260-live-settings-video-publish/);
   assert.match(worker, /fetch\(event\.request, \{ cache: 'no-cache' \}\)/);
 });
 
@@ -180,7 +181,7 @@ test('device tiers and responsive shells cover phone, tablet, and desktop layout
   assert.match(styles, /html\[data-device="tablet"\] \.sheet-layer \.sheet:not\(\.profile-sheet-fullscreen\)/);
   assert.match(styles, /html\[data-device="desktop"\] \.bottombar/);
   assert.match(styles, /html\[data-device="desktop"\] \.call-local/);
-  assert.match(worker, /milkyway-v259-orbit-audio-wait-overlay/);
+  assert.match(worker, /milkyway-v260-live-settings-video-publish/);
   assert.match(worker, /app\/app\.css\?v=39/);
 });
 
@@ -1346,7 +1347,7 @@ test('Orbit feed subscribes to global post changes and Supabase publishes mw_pos
   assert.match(cache, /fetch\(request, \{ cache: 'no-cache' \}\)[\s\S]*try \{\s*return await refresh\(\);\s*\} catch \{\s*return saved \|\|/);
   assert.doesNotMatch(worker, /savedVideo|VIDEO_CACHES|mw-reconnect|caches\.open\('mw-media-v1'\)/);
   assert.match(worker, /directMedia:\s*true/);
-  assert.match(worker, /milkyway-v259-orbit-audio-wait-overlay/);
+  assert.match(worker, /milkyway-v260-live-settings-video-publish/);
 });
 
 test('DM call schema migration repairs call columns and reloads PostgREST schema', () => {
@@ -1786,21 +1787,31 @@ test('LIVE guest stage grants publisher permissions and renders allocated guest 
   const liveControls = readFileSync(new URL('../milkyway/app/ui/live-controls.js', import.meta.url), 'utf8');
   const liveSession = readFileSync(new URL('../milkyway/app/ui/live-session.js', import.meta.url), 'utf8');
   const seatAllocation = readFileSync(new URL('../supabase/migrations/20261205_milkyway_live_guest_seat_allocation.sql', import.meta.url), 'utf8');
-  assert.match(roomApi, /setPublish\(room\.roomName, userId, true, room\.audio\)/);
+  assert.match(roomApi, /setPublish\(room\.roomName, userId, true, room\.audio, ctx\.env\)/);
   assert.match(roomApi, /canPublish: sources\.length > 0, canPublishData: true, canPublishSources: sources/);
   assert.match(tokenApi, /const approvedGuest = !isHost && member\?\.state === 'speaker'/);
   assert.doesNotMatch(tokenApi, /body\.stage === true[\s\S]*member\?\.state === 'speaker'/);
   assert.match(tokenApi, /approvedGuest \? \(audio \? \(member\.host_muted \? \[\] : \[MIC\]\) : \(member\.host_muted \? \[CAMERA\] : \[CAMERA, MIC\]\)\)/);
   const stageButton = liveView.match(/function paintStageButton\(slide, session\) \{([\s\S]*?)\n\}/)?.[1] || '';
   assert.match(stageButton, /r\.stageBtn\.disabled = stage === 'joining' \|\| !!session\.stageAction/);
-  assert.doesNotMatch(stageButton, /allowRequests|admission|canAsk/);
+  assert.match(stageButton, /session\.settings\.admission === 'broadcast' \|\| session\.settings\.allowRequests === false/);
   assert.match(liveView, /const guestSeats = settings\.showGuestSlots[\s\S]*data-seat/);
-  assert.match(liveView, /\['approval', t\('admissionApproval'\)\], \['open', t\('admissionDirect'\)\]/);
-  assert.match(liveControls, /\['approval', t\('admissionApproval'\)\], \['open', t\('admissionDirect'\)\]/);
+  assert.match(liveView, /h\('option', \{ value: 'approval' \}, t\('admissionApproval'\)\)[\s\S]*h\('option', \{ value: 'open' \}, t\('admissionDirect'\)\)/);
+  assert.match(liveControls, /segmented\('lcAdmission', \[\['approval', t\('admissionApproval'\)\], \['open', t\('admissionDirect'\)\]/);
   assert.match(roomApi, /settings\.admission === 'open'[\s\S]*mw_live_room_allocate_guest_seat/);
   assert.match(seatAllocation, /for update[\s\S]*seated_count >= seat_limit[\s\S]*state = 'speaker'/i);
   assert.match(liveControls, /toggleRow\(t\('showGuestSlots'\)/);
   assert.match(liveSession, /adaptiveStream: true,[\s\S]*dynacast: true,[\s\S]*publishDefaults:/);
+  assert.match(liveSession, /if \(this\.mode === 'video'\) \{\s*await lp\.setCameraEnabled\(true/);
+  assert.match(liveSession, /if \(track\.kind !== Track\.Kind\.Video\) return/);
+  assert.match(liveSession, /element\.autoplay = true/);
+  const publish = liveSession.match(/async #publish\(\) \{([\s\S]*?)\n  \}/)?.[1] || '';
+  assert.ok(publish.indexOf('setCameraEnabled') >= 0 && publish.indexOf('setCameraEnabled') < publish.indexOf('#enableMicrophone'));
+  assert.match(publish, /catch \(error\) \{ this\.emit\('error', error\); \}/);
+  assert.match(liveSession, /room: live\.room, roomName: live\.room/);
+  assert.match(tokenApi, /roomName: room/);
+  assert.match(liveView, /r\.stage\.replaceChildren\(r\.stageBackdrop, element\)/);
+  assert.match(liveView, /element\.readyState >= 2 && element\.videoWidth > 0/);
   assert.match(liveSession, /static warm\(live\)/);
 });
 
@@ -1821,15 +1832,15 @@ test('LIVE hidden-tab lifecycle rests viewers and preserves active hosts for ret
   assert.match(liveView, /class: 'active-session-bar live-return-bar'/);
   assert.match(liveView, /window\.addEventListener\('pageshow', onHostPageShow\)/);
   assert.match(liveView, /if \(hostInactive\(\) \|\| minimized\)/);
-  assert.match(liveView, /else if \(act === 'minimize'\) minimizeStage\(\)/);
+  assert.match(liveView, /if \(act === 'minimize'\) minimizeStage\(\)/);
   assert.match(liveView, /HOST_IDLE_GRACE_MS/);
   assert.match(liveView, /const localLeave = session\.leave\(\);[\s\S]*session\.end\(\)\.catch[\s\S]*endSession\(room\)\.catch[\s\S]*await localLeave/);
   assert.match(liveView, /removeEventListener\('visibilitychange', onHostVisibility\)/);
   assert.match(css, /\.live-resting-art svg/);
   assert.match(css, /--mw-live-rest-image/);
-  assert.match(index, /app\/app\.css\?v=30/);
-  assert.match(worker, /milkyway-v241-guest-view-only/);
-  assert.match(worker, /app\/app\.css\?v=30/);
+  assert.match(index, /app\/app\.css\?v=39/);
+  assert.match(worker, /milkyway-v260-live-settings-video-publish/);
+  assert.match(worker, /app\/app\.css\?v=39/);
 });
 
 test('LIVE directory handles missing and empty session tables without swallowing other errors', async () => {
@@ -1905,13 +1916,24 @@ test('LIVE settings persist guest slots and featured host backgrounds with schem
     return { status, payload };
   };
   try {
-    const result = await callSettings({ layout: 12, showGuestSlots: true, layoutStyle: 'featured', hostBackground: 'https://example.test/backdrop.mp4', hostBackgroundKind: 'video' });
+    const result = await callSettings({
+      layout: 12, showGuestSlots: true, layoutStyle: 'featured', hostBackground: 'https://example.test/backdrop.mp4',
+      hostBackgroundKind: 'video', whoCanJoin: 'friends', autoAcceptRequests: false,
+    });
     assert.equal(result.status, 200);
     assert.equal(saved[0].settings.layout, 9, 'the room allows at most eight guest seats');
     assert.equal(saved[0].settings.showGuestSlots, true);
     assert.equal(saved[0].settings.layoutStyle, 'featured');
     assert.equal(saved[0].settings.hostBackground, 'https://example.test/backdrop.mp4');
     assert.equal(saved[0].settings.hostBackgroundKind, 'video');
+    assert.equal(saved[0].guest_layout, 9);
+    assert.equal(saved[0].auto_accept_requests, false);
+    assert.equal(saved[0].who_can_join, 'friends');
+    assert.equal(saved[0].settings.whoCanJoin, 'friends');
+    assert.equal((await callSettings({ whoCanJoin: 'everyone', autoAcceptRequests: true })).status, 200);
+    assert.equal(saved[1].auto_accept_requests, true);
+    assert.equal(saved[1].who_can_join, 'everyone');
+    assert.equal(saved[1].settings.admission, 'open');
     assert.equal((await callSettings({ hostBackground: 'http://example.test/backdrop.mp4' })).status, 400);
   } finally {
     globalThis.fetch = originalFetch;
@@ -1925,6 +1947,59 @@ test('LIVE settings persist guest slots and featured host backgrounds with schem
   assert.match(liveView, /dataset\.layout = layoutStyle/);
   assert.match(liveView, /live-host-background/);
   assert.match(css, /grid-template-columns: minmax\(0, 2\.2fr\) minmax\(52px, \.8fr\)/);
+});
+
+test('LIVE settings tolerate missing tables and map typed and legacy settings', async () => {
+  const missing = await loadLiveSettingsState({
+    rest: async () => {
+      const error = new Error("Could not find the table 'public.mw_live_room_settings' in the schema cache");
+      error.code = 'PGRST205';
+      throw error;
+    },
+  }, 'mw-video-live-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(missing.available, false);
+  assert.equal(missing.settings.layout, 9);
+
+  const typed = await loadLiveSettingsState({
+    rest: async () => [{
+      settings: { layout: 3, admission: 'approval' },
+      room_id: P(1),
+      guest_layout: 5,
+      auto_accept_requests: true,
+      who_can_join: 'everyone',
+    }],
+  }, 'mw-video-live-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(typed.available, true);
+  assert.equal(typed.settings.layout, 5);
+  assert.equal(typed.settings.admission, 'open');
+  assert.equal(typed.settings.whoCanJoin, 'everyone');
+
+  const legacyCalls = [];
+  const legacy = await loadLiveSettingsState({
+    rest: async path => {
+      legacyCalls.push(path);
+      if (path.includes('room_id,guest_layout')) {
+        const error = new Error('column mw_live_room_settings.room_id does not exist');
+        error.code = '42703';
+        throw error;
+      }
+      return [{ settings: { layout: 4, admission: 'open' } }];
+    },
+  }, 'mw-video-live-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(legacy.available, true);
+  assert.equal(legacy.settings.layout, 4);
+  assert.equal(legacy.settings.autoAcceptRequests, true);
+  assert.equal(legacy.settings.whoCanJoin, 'everyone');
+  assert.equal(legacyCalls.length, 2);
+
+  const migration = readFileSync(new URL('../supabase/migrations/20261222_milkyway_live_room_settings_columns.sql', import.meta.url), 'utf8');
+  for (const column of ['room_name', 'room_id', 'host_id', 'guest_layout', 'auto_accept_requests', 'who_can_join', 'updated_at']) {
+    assert.match(migration, new RegExp(`\\b${column}\\b`, 'i'));
+  }
+  assert.match(migration, /create table if not exists public\.mw_live_room_settings/i);
+  assert.match(migration, /mw_live_settings_read[\s\S]*for select to authenticated/i);
+  assert.match(migration, /mw_live_settings_host[\s\S]*for all to authenticated/i);
+  assert.match(migration, /notify pgrst, 'reload schema'/i);
 });
 
 test('composer and post viewer support client-assisted photo slideshows with optional audio', () => {
@@ -2198,11 +2273,13 @@ test('LIVE host guest requests refresh from member realtime and expose accept an
   assert.match(repair, /20261202_milkyway_live_member_realtime\.sql/);
 });
 
-test('LIVE status degrades cleanly when the member table is missing or inaccessible', async () => {
+test('LIVE status degrades cleanly when settings or member tables are missing or inaccessible', async () => {
   const originalFetch = globalThis.fetch;
   const unavailable = [
-    { message: "Could not find the table 'public.mw_live_room_members' in the schema cache", code: 'PGRST205' },
-    { message: 'permission denied for table mw_live_room_members', code: '42501' },
+    { table: 'mw_live_room_members', message: "Could not find the table 'public.mw_live_room_members' in the schema cache", code: 'PGRST205' },
+    { table: 'mw_live_room_members', message: 'permission denied for table mw_live_room_members', code: '42501' },
+    { table: 'mw_live_room_settings', message: "Could not find the table 'public.mw_live_room_settings' in the schema cache", code: 'PGRST205' },
+    { table: 'mw_live_room_settings', message: 'permission denied for table mw_live_room_settings', code: '42501' },
   ];
 
   try {
@@ -2213,10 +2290,13 @@ test('LIVE status degrades cleanly when the member table is missing or inaccessi
         if (address.includes('/rest/v1/mw_video_live_sessions?')) {
           return new Response(JSON.stringify([{ host_id: A, scope: 'public', is_live: true }]), { status: 200 });
         }
+        if (address.includes('/rest/v1/mw_live_room_settings?') && failure.table === 'mw_live_room_settings') {
+          return new Response(JSON.stringify(failure), { status: 404 });
+        }
         if (address.includes('/rest/v1/mw_live_room_settings?')) {
           return new Response(JSON.stringify([{ room_name: 'mw-video-live-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', settings: {} }]), { status: 200 });
         }
-        if (address.includes('/rest/v1/mw_live_room_members?')) {
+        if (address.includes('/rest/v1/mw_live_room_members?') && failure.table === 'mw_live_room_members') {
           return new Response(JSON.stringify(failure), { status: 404 });
         }
         if (address.includes('/rest/v1/mw_live_room_messages?')) return new Response('[]', { status: 200 });
@@ -2239,8 +2319,9 @@ test('LIVE status degrades cleanly when the member table is missing or inaccessi
         body: { room: 'mw-video-live-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', action: 'status' },
       }, response);
       assert.equal(statusCode, 200);
-      assert.equal(payload.membersAvailable, false);
-      assert.deepEqual(payload.members, []);
+      assert.equal(payload.membersAvailable, failure.table !== 'mw_live_room_members');
+      assert.equal(payload.settingsAvailable, failure.table !== 'mw_live_room_settings');
+      if (failure.table === 'mw_live_room_members') assert.deepEqual(payload.members, []);
       assert.equal(payload.self.state, 'viewer');
     }
   } finally {

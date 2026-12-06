@@ -1,5 +1,5 @@
 import { route, ApiError, requireUuid, isUuid, isMissingColumn, isMissingSchema } from './_lib/supa.js';
-import { LIVE_DEFAULTS as DEFAULTS, loadLiveSettings as loadSettings } from './_lib/live-policy.js';
+import { loadLiveSettings as loadSettings, loadLiveSettingsState } from './_lib/live-policy.js';
 import { livekit, livekitConfigured, retryRoomCleanups, closeRoom, CAMERA, MIC } from './_lib/livekit.js';
 
 // Co-host Live rooms (TikTok-style guests). The client polls `status`; request/approve/mute/remove change who may
@@ -102,9 +102,28 @@ const memberPath = (roomName, userId) => `mw_live_room_members?room_name=eq.${en
 const upsertMember = (ctx, roomName, userId, fields) => ctx.rest('mw_live_room_members?on_conflict=room_name,user_id', {
   method: 'POST', prefer: 'resolution=merge-duplicates', body: { room_name: roomName, user_id: userId, updated_at: new Date().toISOString(), ...fields },
 });
-const saveSettings = (ctx, room, settings) => ctx.rest('mw_live_room_settings?on_conflict=room_name', {
-  method: 'POST', prefer: 'resolution=merge-duplicates', body: { room_name: room.roomName, host_id: ctx.user.id, settings, updated_at: new Date().toISOString() },
-});
+async function saveSettings(ctx, room, settings) {
+  const body = {
+    room_name: room.roomName, room_id: room.record.id, host_id: ctx.user.id, settings,
+    guest_layout: settings.layout,
+    auto_accept_requests: settings.autoAcceptRequests,
+    who_can_join: settings.whoCanJoin,
+    updated_at: new Date().toISOString(),
+  };
+  try {
+    return await ctx.rest('mw_live_room_settings?on_conflict=room_name', {
+      method: 'POST', prefer: 'resolution=merge-duplicates', body,
+    });
+  } catch (error) {
+    if (!['room_id', 'guest_layout', 'auto_accept_requests', 'who_can_join'].some(column => isMissingColumn(error, column))) throw error;
+    const legacyBody = {
+      room_name: body.room_name, host_id: body.host_id, settings: body.settings, updated_at: body.updated_at,
+    };
+    return ctx.rest('mw_live_room_settings?on_conflict=room_name', {
+      method: 'POST', prefer: 'resolution=merge-duplicates', body: legacyBody,
+    });
+  }
+}
 const speakersOf = async (ctx, roomName) => (await ctx.rest(`mw_live_room_members?room_name=eq.${enc(roomName)}&state=eq.speaker&select=user_id`)) || [];
 const freshInvites = invites => Object.fromEntries(Object.entries(invites || {}).filter(([id, at]) => isUuid(id) && Date.now() - Number(at) < INVITE_TTL_MS));
 const without = (list, id) => (list || []).filter(entry => entry !== id);
@@ -124,8 +143,8 @@ function publicSettings(settings, userId) {
 
 async function status(ctx, room, { enter = false } = {}) {
   const me = await whoAmI(ctx);
-  const [settings, memberResult, messages, connected] = await Promise.all([
-    loadSettings(ctx, room.roomName),
+  const [settingsResult, memberResult, messages, connected] = await Promise.all([
+    loadLiveSettingsState(ctx, room.roomName),
     ctx.rest(`mw_live_room_members?room_name=eq.${enc(room.roomName)}&select=room_name,user_id,name,avatar,state,host_muted,updated_at&order=updated_at.desc&limit=200`)
       .then(rows => ({ available: true, rows: rows || [] }))
       .catch(error => {
@@ -135,6 +154,7 @@ async function status(ctx, room, { enter = false } = {}) {
     ctx.rest(`mw_live_room_messages?room_name=eq.${enc(room.roomName)}&select=id,user_id,name,avatar,kind,body,deleted,created_at&order=created_at.desc&limit=100`),
     connectedIds(room.roomName, ctx.env),
   ]);
+  const settings = settingsResult.settings;
   const rows = memberResult.rows;
   const myId = ctx.user.id.toLowerCase();
   if (!room.host && settings.blockedIds.includes(myId)) throw new ApiError(403, kickedMessage);
@@ -151,9 +171,6 @@ async function status(ctx, room, { enter = false } = {}) {
     const i = (rows || []).findIndex(row => row.user_id === ctx.user.id);
     if (i >= 0) rows[i] = { ...rows[i], state: 'viewer', host_muted: false };
   }
-  if (room.host && !(await ctx.rest(`mw_live_room_settings?room_name=eq.${enc(room.roomName)}&select=room_name&limit=1`).catch(() => [null]))?.length) {
-    await ctx.rest('mw_live_room_settings', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { room_name: room.roomName, host_id: ctx.user.id, settings: DEFAULTS } }).catch(() => {});
-  }
   const invites = freshInvites(settings.invites);
   const online = new Set(connected);
   const toMember = row => ({
@@ -168,6 +185,7 @@ async function status(ctx, room, { enter = false } = {}) {
   const members = (rows || []).filter(row => row.user_id !== room.record.host_id).map(toMember);
   return {
     settings: room.host ? { ...settings, invites } : publicSettings(settings, myId),
+    settingsAvailable: settingsResult.available,
     self,
     membersAvailable: memberResult.available,
     // Viewers only need the people on stage; the host gets everyone for audience management.
@@ -410,9 +428,15 @@ async function handle({ ctx, body, method }) {
       if (speakers.length > layout - 1) throw new ApiError(409, 'Remove a guest from the stage before reducing the number of guest seats.');
     }
     const flag = (key) => typeof body[key] === 'boolean' ? body[key] : settings[key];
+    const requestedAdmission = ADMISSIONS.includes(body.admission) ? body.admission : settings.admission;
+    const autoAcceptRequests = typeof body.autoAcceptRequests === 'boolean' ? body.autoAcceptRequests : requestedAdmission === 'open';
+    const whoCanJoin = ['everyone', 'followers', 'friends', 'gifters'].includes(body.whoCanJoin) ? body.whoCanJoin : settings.whoCanJoin;
+    const admission = requestedAdmission === 'broadcast' ? 'broadcast' : autoAcceptRequests ? 'open' : 'approval';
     return update({
       layout,
-      admission: ADMISSIONS.includes(body.admission) ? body.admission : settings.admission,
+      admission,
+      autoAcceptRequests,
+      whoCanJoin,
       layoutStyle: ['fullscreen', 'featured'].includes(body.layoutStyle) ? body.layoutStyle : settings.layoutStyle,
       hostPosition: body.hostPosition === 'end' || body.hostPosition === 'start' ? body.hostPosition : settings.hostPosition,
       mobileLayout: body.mobileLayout === 'compact' || body.mobileLayout === 'stack' ? body.mobileLayout : settings.mobileLayout,

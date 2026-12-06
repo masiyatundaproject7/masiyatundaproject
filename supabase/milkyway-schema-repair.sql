@@ -399,8 +399,12 @@ select public.mw_repair_add('mw_wallet_withdrawals', 'created_at', 'timestamptz 
 select public.mw_repair_key('mw_wallet_withdrawals', array['id']);
 -- mw_live_room_settings
 select public.mw_repair_add('mw_live_room_settings', 'room_name', 'text', 'text');
+select public.mw_repair_add('mw_live_room_settings', 'room_id', 'uuid', 'uuid');
 select public.mw_repair_add('mw_live_room_settings', 'host_id', 'uuid', 'uuid');
 select public.mw_repair_add('mw_live_room_settings', 'settings', 'jsonb not null default ''{}''::jsonb', 'jsonb not null default ''{}''::jsonb');
+select public.mw_repair_add('mw_live_room_settings', 'guest_layout', 'integer not null default 9', 'integer not null default 9');
+select public.mw_repair_add('mw_live_room_settings', 'auto_accept_requests', 'boolean not null default false', 'boolean not null default false');
+select public.mw_repair_add('mw_live_room_settings', 'who_can_join', 'text not null default ''followers''', 'text not null default ''followers''');
 select public.mw_repair_add('mw_live_room_settings', 'updated_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
 select public.mw_repair_key('mw_live_room_settings', array['room_name']);
 -- mw_live_room_members
@@ -566,7 +570,7 @@ select public.mw_repair_relax('mw_gift_events', array['id', 'sender_id', 'receiv
 select public.mw_repair_relax('mw_wallet_topups', array['id', 'user_id', 'amount_tzs', 'coins', 'network', 'phone', 'reference', 'currency', 'local_minor', 'local_digits', 'status', 'admin_note', 'decided_by', 'decided_at', 'created_at']);
 select public.mw_repair_relax('mw_wallet_topup_codes', array['id', 'topup_id', 'user_id', 'code_hash', 'code_plain', 'coins', 'redeemed_by', 'redeemed_at', 'created_at']);
 select public.mw_repair_relax('mw_wallet_withdrawals', array['id', 'user_id', 'coins', 'payout_tzs', 'cut_pct', 'network', 'phone', 'account_name', 'currency', 'local_minor', 'local_digits', 'status', 'payout_ref', 'admin_note', 'decided_by', 'decided_at', 'created_at']);
-select public.mw_repair_relax('mw_live_room_settings', array['room_name', 'host_id', 'settings', 'updated_at']);
+select public.mw_repair_relax('mw_live_room_settings', array['room_name', 'room_id', 'host_id', 'settings', 'guest_layout', 'auto_accept_requests', 'who_can_join', 'updated_at']);
 select public.mw_repair_relax('mw_live_room_members', array['room_name', 'user_id', 'name', 'avatar', 'state', 'host_muted', 'updated_at']);
 select public.mw_repair_relax('mw_live_room_messages', array['id', 'room_name', 'user_id', 'name', 'avatar', 'kind', 'body', 'deleted', 'created_at']);
 select public.mw_repair_relax('mw_saves', array['post_id', 'user_id', 'created_at']);
@@ -2579,8 +2583,12 @@ end $$;
 
 create table if not exists public.mw_live_room_settings (
   room_name text primary key,
+  room_id uuid,
   host_id uuid not null,
   settings jsonb not null default '{}'::jsonb,
+  guest_layout integer not null default 9,
+  auto_accept_requests boolean not null default false,
+  who_can_join text not null default 'followers',
   updated_at timestamptz not null default now()
 );
 
@@ -2851,8 +2859,12 @@ grant execute on function public.mw_admin_end_live(text) to authenticated;
 -- ===============================================================================================================
 -- Repair drifted LIVE settings columns and publish per-follower post notifications over Supabase Realtime.
 alter table public.mw_live_room_settings
+  add column if not exists room_id uuid,
   add column if not exists host_id uuid,
   add column if not exists settings jsonb not null default '{}'::jsonb,
+  add column if not exists guest_layout integer,
+  add column if not exists auto_accept_requests boolean,
+  add column if not exists who_can_join text,
   add column if not exists updated_at timestamptz not null default now();
 
 with room_hosts as (
@@ -2867,6 +2879,72 @@ set host_id = room_hosts.host_id
 from room_hosts
 where room_settings.host_id is null
   and room_settings.room_name = room_hosts.room_name;
+
+update public.mw_live_room_settings as room_settings
+set room_name = session.room_name,
+    host_id = coalesce(room_settings.host_id, session.host_id)
+from public.mw_video_live_sessions as session
+where room_settings.room_id = session.id
+  and room_settings.room_name is null;
+
+update public.mw_live_room_settings as room_settings
+set room_id = coalesce(room_settings.room_id, session.id),
+    host_id = coalesce(room_settings.host_id, session.host_id)
+from public.mw_video_live_sessions as session
+where room_settings.room_name = session.room_name;
+
+update public.mw_live_room_settings
+set guest_layout = case
+      when coalesce(settings ->> 'layout', '') ~ '^[0-9]+$'
+        then greatest(2, least(9, (settings ->> 'layout')::integer))
+      else coalesce(guest_layout, 9)
+    end,
+    auto_accept_requests = case
+      when coalesce(settings ->> 'autoAcceptRequests', settings ->> 'auto_accept_requests') in ('true', 'false')
+        then coalesce(settings ->> 'autoAcceptRequests', settings ->> 'auto_accept_requests') = 'true'
+      when settings ? 'admission'
+        then settings ->> 'admission' = 'open'
+      else coalesce(auto_accept_requests, false)
+    end,
+    who_can_join = case
+      when coalesce(settings ->> 'whoCanJoin', settings ->> 'who_can_join') in ('everyone', 'followers', 'friends', 'gifters')
+        then coalesce(settings ->> 'whoCanJoin', settings ->> 'who_can_join')
+      when settings ->> 'admission' = 'open'
+        then 'everyone'
+      when who_can_join in ('everyone', 'followers', 'friends', 'gifters')
+        then who_can_join
+      else 'followers'
+    end,
+    updated_at = coalesce(updated_at, now());
+
+update public.mw_live_room_settings
+set settings = jsonb_set(
+  jsonb_set(
+    jsonb_set(
+      jsonb_set(coalesce(settings, '{}'::jsonb), '{layout}', to_jsonb(guest_layout)),
+      '{autoAcceptRequests}', to_jsonb(auto_accept_requests)
+    ),
+    '{whoCanJoin}', to_jsonb(who_can_join)
+  ),
+  '{admission}',
+  to_jsonb(case
+    when auto_accept_requests then 'open'
+    when settings ->> 'admission' = 'broadcast' then 'broadcast'
+    else 'approval'
+  end)
+);
+
+alter table public.mw_live_room_settings
+  alter column settings set default '{}'::jsonb,
+  alter column settings set not null,
+  alter column guest_layout set default 9,
+  alter column guest_layout set not null,
+  alter column auto_accept_requests set default false,
+  alter column auto_accept_requests set not null,
+  alter column who_can_join set default 'followers',
+  alter column who_can_join set not null,
+  alter column updated_at set default now(),
+  alter column updated_at set not null;
 
 create unique index if not exists mw_live_room_settings_room_name_key
   on public.mw_live_room_settings (room_name);

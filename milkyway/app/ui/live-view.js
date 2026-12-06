@@ -1346,8 +1346,8 @@ export class LiveView {
     ];
     let selectedLayout = 7;
     let acceptRequests = false;
-    let guestAudience = '';
     let guestAudienceChoice = 'followers';
+    let whoCanJoin = 'followers';
     const layoutCards = h('div', { class: 'gl-layout-cards' }, ...guestLayoutCards.map(([style, count, label], index) => h('button', {
       class: `gl-layout-card${index === selectedLayout ? ' is-selected' : ''}`, type: 'button', 'aria-pressed': String(index === selectedLayout),
       onclick: () => {
@@ -1360,22 +1360,24 @@ export class LiveView {
         });
       },
     }, h('span', { 'aria-hidden': 'true' }, '▦'), h('b', {}, label))));
-    const audienceOptions = [['everyone', 'open', t('everyone')], ['followers', 'approval', t('followers')], ['friends', 'approval', t('friends')], ['gifters', 'approval', t('gifters')]];
+    const audienceOptions = [['everyone', t('everyone')], ['followers', t('followers')], ['friends', t('friends')], ['gifters', t('gifters')]];
     const audienceChoices = h('div', { class: 'gl-audience-options', role: 'radiogroup', 'aria-label': t('admission') },
-      ...audienceOptions.map(([choice, value, label]) => h('label', { class: 'gl-audience-option' },
+      ...audienceOptions.map(([choice, label]) => h('label', { class: 'gl-audience-option' },
         h('input', { type: 'radio', name: 'glGuestAudience', value: choice, checked: choice === guestAudienceChoice, onchange: event => {
           if (!event.target.checked) return;
           guestAudienceChoice = choice;
-          guestAudience = value;
-          acceptRequests = value === 'open';
+          whoCanJoin = choice;
+          acceptRequests = choice === 'everyone';
+          admission = acceptRequests ? 'open' : 'approval';
           autoAccept.querySelector('input').checked = acceptRequests;
         } }),
         h('span', {}, label))));
     const autoAccept = h('label', { class: 'lc-toggle' }, h('span', {}, t('autoAcceptRequests')),
       h('input', { type: 'checkbox', class: 'lc-switch', role: 'switch', onchange: event => {
         acceptRequests = event.target.checked;
-        guestAudience = acceptRequests ? 'open' : 'approval';
-        guestAudienceChoice = acceptRequests ? 'everyone' : 'followers';
+        admission = acceptRequests ? 'open' : 'approval';
+        whoCanJoin = acceptRequests ? 'everyone' : 'followers';
+        guestAudienceChoice = whoCanJoin;
         audienceChoices.querySelectorAll('input').forEach(input => { input.checked = input.value === guestAudienceChoice; });
       } }));
     guestSheet.body.append(h('section', { class: 'lc-section' },
@@ -1445,7 +1447,7 @@ export class LiveView {
       this.broadcastStarting = false;
       const liveTitle = [title.value.trim(), goalInput.value.trim() ? `${t('liveGoal')}: ${goalInput.value.trim()}` : ''].filter(Boolean).join(' · ').slice(0, 80);
       this.#broadcast(liveTitle, this.goMode === 'audio' ? 'audio' : 'video', {
-        scope, admission: guestAudience || admission,
+        scope, admission, autoAcceptRequests: acceptRequests, whoCanJoin,
         comments, layout, layoutStyle, allowRequests: true, showGuestSlots: true,
       });
     } },
@@ -1658,9 +1660,9 @@ export class LiveView {
       startHostLifecycle();
       await session.join();
       if (!existingLive) {
-        const { admission, comments, layout, layoutStyle, allowRequests, showGuestSlots } = initialSettings;
+        const { admission, autoAcceptRequests, whoCanJoin, comments, layout, layoutStyle, allowRequests, showGuestSlots } = initialSettings;
         try {
-          await session.control('settings', { admission, comments, layout, layoutStyle, allowRequests, showGuestSlots });
+          await session.control('settings', { admission, autoAcceptRequests, whoCanJoin, comments, layout, layoutStyle, allowRequests, showGuestSlots });
         } catch (error) {
           console.warn('[live] Could not apply preflight settings', error);
           toast(t('liveSettingFailed'));

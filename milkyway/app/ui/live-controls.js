@@ -146,7 +146,7 @@ export class HostControls {
   async openMultiGuest() {
     this.#renderMultiGuest();
     this.multiGuestSheet.open();
-    if (!this.session.membersAvailable) return;
+    if (!this.session.membersAvailable || !this.session.settingsAvailable) return;
     const settings = this.session.settings;
     const layout = Number(settings.layout);
     if (settings.showGuestSlots && settings.layoutStyle === 'featured' && layout > 1) return;
@@ -401,6 +401,7 @@ export class HostControls {
 
   #renderMultiGuest() {
     const s = this.session, settings = s.settings;
+    const settingsAvailable = s.settingsAvailable;
     const cards = [
       ['fullscreen', 2, t('layoutFullScreen')], ['featured', 3, t('layoutFluidPanel')],
       ['fullscreen', 5, t('layoutFluidGrid')], ['fullscreen', 9, t('layoutFixedGrid')],
@@ -413,7 +414,7 @@ export class HostControls {
     if (selectedIndex < 0) selectedIndex = 0;
     const grid = h('div', { class: 'gl-layout-cards' }, ...cards.map(([style, count, label], index) => h('button', {
       class: `gl-layout-card${index === selectedIndex ? ' is-selected' : ''}`, type: 'button',
-      'aria-pressed': String(index === selectedIndex), onclick: async () => {
+      'aria-pressed': String(index === selectedIndex), disabled: !settingsAvailable, onclick: async () => {
         this.multiGuestWait.start('layout', t('switchingLiveMode'));
         try {
           if (!await run(s, 'settings', { layout: count, layoutStyle: style, showGuestSlots: true })) return;
@@ -426,21 +427,20 @@ export class HostControls {
         } finally { this.multiGuestWait.stop('layout'); }
       },
     }, h('span', { 'aria-hidden': 'true' }, '▦'), h('b', {}, label))));
-    const autoAccept = toggleRow(t('autoAcceptRequests'), settings.admission === 'open', (value, input) => {
-      return run(s, 'settings', { admission: value ? 'open' : 'approval', allowRequests: true })
+    const autoAccept = toggleRow(t('autoAcceptRequests'), settings.autoAcceptRequests === true, (value, input) => {
+      return run(s, 'settings', { autoAcceptRequests: value, whoCanJoin: value ? 'everyone' : 'followers', allowRequests: true })
         .then(ok => { if (!ok) input.checked = !value; });
     });
-    const audience = [['everyone', 'open', t('everyone')], ['followers', 'approval', t('followers')], ['friends', 'approval', t('friends')], ['gifters', 'approval', t('gifters')]];
-    this.guestAudienceChoice ||= settings.admission === 'open' ? 'everyone' : 'followers';
+    const audience = [['everyone', t('everyone')], ['followers', t('followers')], ['friends', t('friends')], ['gifters', t('gifters')]];
+    const guestAudienceChoice = ['everyone', 'followers', 'friends', 'gifters'].includes(settings.whoCanJoin) ? settings.whoCanJoin : 'followers';
+    autoAccept.querySelector('input').disabled = !settingsAvailable;
     const radios = h('div', { class: 'gl-audience-options', role: 'radiogroup', 'aria-label': t('admission') },
-      ...audience.map(([choice, value, label]) => {
-        const input = h('input', { type: 'radio', name: 'multiGuestAudience', value: choice, checked: choice === this.guestAudienceChoice });
+      ...audience.map(([choice, label]) => {
+        const input = h('input', { type: 'radio', name: 'multiGuestAudience', value: choice, checked: choice === guestAudienceChoice, disabled: !settingsAvailable });
         input.addEventListener('change', () => {
           if (!input.checked) return;
-          void run(s, 'settings', { admission: value, allowRequests: true }).then(ok => {
-            if (ok) this.guestAudienceChoice = choice;
-            else this.#renderMultiGuest();
-          });
+          void run(s, 'settings', { whoCanJoin: choice, autoAcceptRequests: choice === 'everyone', allowRequests: true })
+            .then(ok => { if (!ok) this.#renderMultiGuest(); });
         });
         return h('label', { class: 'gl-audience-option' }, input, h('span', {}, label));
       }));
@@ -455,6 +455,9 @@ export class HostControls {
       section(t('admission'), autoAccept, radios, note(t('guestAdmissionSupportNote'))));
     if (!s.membersAvailable) {
       this.multiGuestSheet.body.append(section(t('guests'), note(t('liveUnavailable'))));
+    }
+    if (!settingsAvailable) {
+      this.multiGuestSheet.body.append(section(t('multiGuestSettings'), note(t('liveUnavailable'))));
     }
   }
 

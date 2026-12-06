@@ -147,6 +147,7 @@ export class LiveSession extends Emitter {
   }
 
   get settings() { return this.status?.settings || {}; }
+  get settingsAvailable() { return this.status?.settingsAvailable !== false; }
   get membersAvailable() { return this.status?.membersAvailable !== false; }
   get self() { return this.status?.self || null; }
   /** Whether the server has this viewer seated on stage (approved by the host). The host's own account opening its
@@ -238,15 +239,15 @@ export class LiveSession extends Emitter {
       // make sure it is subscribed, even if auto-subscribe was skipped for it.
       .on(RoomEvent.TrackPublished, (publication, participant) => this.#subscribe(publication, participant))
       .on(RoomEvent.TrackSubscribed, (track, _pub, participant) => this.#attach(track, participant, Track))
-      .on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => { track.detach().forEach(element => { this.audioElements?.delete(element); element.remove(); }); if (track.kind === 'video') this.emit('video-gone', participant.identity); })
+      .on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => { track.detach().forEach(element => { this.audioElements?.delete(element); element.remove(); }); if (track.kind === Track.Kind.Video) this.emit('video-gone', participant.identity); })
       .on(RoomEvent.LocalTrackPublished, publication => {
         // Hard guard: a viewer who is not an approved guest never publishes anything, whatever called it.
         if (!this.host && !this.onStage) { room.localParticipant.unpublishTrack(publication.track).catch(() => {}); return; }
-        if (publication.track?.kind === 'video') this.#attach(publication.track, room.localParticipant, Track, true);
+        if (publication.track?.kind === Track.Kind.Video) this.#attach(publication.track, room.localParticipant, Track, true);
         this.#emitMedia();
       })
       .on(RoomEvent.LocalTrackUnpublished, publication => {
-        if (publication.kind === 'video' || publication.track?.kind === 'video') { publication.track?.detach().forEach(element => element.remove()); this.emit('video-gone', room.localParticipant.identity); }
+        if (publication.kind === Track.Kind.Video || publication.track?.kind === Track.Kind.Video) { publication.track?.detach().forEach(element => element.remove()); this.emit('video-gone', room.localParticipant.identity); }
         this.#emitMedia();
       })
       .on(RoomEvent.TrackMuted, (publication, participant) => { this.emit('track-muted', { participant: participant.identity, kind: publication.kind, muted: true }); if (participant?.isLocal) this.#emitMedia(); })
@@ -467,6 +468,7 @@ export class LiveSession extends Emitter {
 
   /** Host moderation / guest action through the server, then everyone concerned refreshes. */
   async control(action, extra = {}, { quiet = false } = {}) {
+    if (!this.settingsAvailable && action === 'settings') throw new Error(t('liveUnavailable'));
     if (!this.membersAvailable && ['approve', 'reject', 'invite', 'cancel-invite', 'decline-invite', 'mute', 'allow-mic', 'remove', 'kick'].includes(action)) {
       throw new Error(t('liveUnavailable'));
     }
@@ -552,9 +554,14 @@ export class LiveSession extends Emitter {
   // ---- Internals -------------------------------------------------------------------------------------------
   async #publish() {
     const lp = this.room.localParticipant;
-    await this.#enableMicrophone();
-    if (this.mode === 'video') await lp.setCameraEnabled(true, { facingMode: 'user' });
-    this.facing = 'user';
+    if (this.mode === 'video') {
+      await lp.setCameraEnabled(true, { facingMode: 'user' });
+      this.facing = 'user';
+      try { await this.#enableMicrophone(); }
+      catch (error) { this.emit('error', error); }
+    } else {
+      await this.#enableMicrophone();
+    }
     if (this.published) { this.refresh(); return; } // reconnecting: the host's current settings stay as they are
     this.published = true;
     // Starting settings chosen in the Go LIVE sheet (guests, comments); everything else keeps its defaults.
@@ -770,7 +777,9 @@ export class LiveSession extends Emitter {
   // (only they hold publish rights, so nobody else has a track to receive).
   #subscribe(publication, participant) {
     if (!participant || participant.isLocal || participant.identity === auth.userId) return;
-    if (this.audioOnly && publication.kind !== 'audio') return;
+    const kinds = this.sdk?.Track?.Kind;
+    if (!kinds || ![kinds.Audio, kinds.Video].includes(publication.kind)) return;
+    if (this.audioOnly && publication.kind !== kinds.Audio) return;
     if (!publication.isSubscribed && typeof publication.setSubscribed === 'function') publication.setSubscribed(true);
   }
 
@@ -795,7 +804,9 @@ export class LiveSession extends Emitter {
       });
       return;
     }
+    if (track.kind !== Track.Kind.Video) return;
     const element = track.attach();
+    element.autoplay = true;
     element.playsInline = true;
     element.muted = true;
     element.controls = false;
