@@ -1030,6 +1030,41 @@ test('one-view DM API requires a private consume RPC and deletes media before re
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test('direct-message Delete for everyone uses authenticated RPC ownership checks', async () => {
+  const originalFetch = globalThis.fetch;
+  const id = P(97);
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, method: init.method || 'GET', body: init.body });
+    if (url.endsWith('/auth/v1/user')) return new Response(JSON.stringify({ id: B }), { status: 200 });
+    if (url.endsWith('/rpc/mw_message_delete_for_everyone')) {
+      return new Response(JSON.stringify(true), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ message: 'Unexpected request' }), { status: 500 });
+  };
+  try {
+    const response = await runApi('milkyway-message', new Request(`https://www.masiyatunda.com/api/milkyway-message?id=${id}`, {
+      method: 'DELETE',
+      headers: { authorization: 'Bearer test-token' },
+    }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, deleted: id });
+    const deletion = calls.find(call => call.url.endsWith('/rpc/mw_message_delete_for_everyone'));
+    assert.equal(deletion.method, 'POST');
+    assert.deepEqual(JSON.parse(deletion.body), { p_id: id });
+    assert.equal(calls.some(call => call.url.includes('/rest/v1/mw_messages?') && call.method === 'DELETE'), false);
+  } finally { globalThis.fetch = originalFetch; }
+
+  const migration = readFileSync(new URL('../supabase/migrations/20261223_milkyway_dm_delete_for_everyone.sql', import.meta.url), 'utf8');
+  const api = readFileSync(new URL('../api/milkyway-message.js', import.meta.url), 'utf8');
+  assert.match(api, /rpc\/mw_message_delete_for_everyone/);
+  assert.match(migration, /message\.sender_id = me/);
+  assert.match(migration, /coalesce\(message\.view_once, false\) = false/);
+  assert.match(migration, /View-once messages cannot be deleted for everyone/);
+  assert.match(migration, /grant execute on function public\.mw_message_delete_for_everyone\(uuid\) to authenticated/i);
+});
+
 test('feed page returns ready-to-render posts with counts and hides private and audience-restricted posts', async () => {
   const rows = [
     { id: P(1), author_id: A, author_name: 'Asha', caption: 'hi', media_url: 'https://x/photo.webp', media_type: 'image', media_items: ['https://x/photo.webp'], media_preview_items: ['https://x/photo-preview.webp'], audio_url: 'https://x/music.mp3', slideshow_style: 'cinema', created_at: '2026-11-14T10:00:00Z' },

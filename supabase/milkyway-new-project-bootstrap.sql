@@ -399,13 +399,14 @@ select public.mw_repair_add('mw_wallet_withdrawals', 'created_at', 'timestamptz 
 select public.mw_repair_key('mw_wallet_withdrawals', array['id']);
 -- mw_live_room_settings
 select public.mw_repair_add('mw_live_room_settings', 'room_name', 'text', 'text');
-select public.mw_repair_add('mw_live_room_settings', 'room_id', 'uuid', 'uuid');
 select public.mw_repair_add('mw_live_room_settings', 'host_id', 'uuid', 'uuid');
 select public.mw_repair_add('mw_live_room_settings', 'settings', 'jsonb not null default ''{}''::jsonb', 'jsonb not null default ''{}''::jsonb');
+select public.mw_repair_add('mw_live_room_settings', 'updated_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
+select public.mw_repair_add('mw_live_room_settings', 'room_id', 'uuid', 'uuid');
 select public.mw_repair_add('mw_live_room_settings', 'guest_layout', 'integer not null default 9', 'integer not null default 9');
 select public.mw_repair_add('mw_live_room_settings', 'auto_accept_requests', 'boolean not null default false', 'boolean not null default false');
 select public.mw_repair_add('mw_live_room_settings', 'who_can_join', 'text not null default ''followers''', 'text not null default ''followers''');
-select public.mw_repair_add('mw_live_room_settings', 'updated_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
+select public.mw_repair_key('mw_live_room_settings', array['room_name']);
 select public.mw_repair_key('mw_live_room_settings', array['room_name']);
 -- mw_live_room_members
 select public.mw_repair_add('mw_live_room_members', 'room_name', 'text', 'text');
@@ -415,6 +416,8 @@ select public.mw_repair_add('mw_live_room_members', 'avatar', 'text not null def
 select public.mw_repair_add('mw_live_room_members', 'state', 'text not null default ''viewer''', 'text not null default ''viewer''');
 select public.mw_repair_add('mw_live_room_members', 'host_muted', 'boolean not null default false', 'boolean not null default false');
 select public.mw_repair_add('mw_live_room_members', 'updated_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
+select public.mw_repair_add('mw_live_room_members', 'room_id', 'uuid', 'uuid');
+select public.mw_repair_key('mw_live_room_members', array['room_name', 'user_id']);
 select public.mw_repair_key('mw_live_room_members', array['room_name', 'user_id']);
 -- mw_live_room_messages
 select public.mw_repair_add('mw_live_room_messages', 'id', 'uuid', 'uuid');
@@ -487,6 +490,11 @@ select public.mw_repair_add('mw_post_views', 'post_id', 'uuid references public.
 select public.mw_repair_add('mw_post_views', 'viewer_id', 'uuid references auth.users(id) on delete cascade', 'uuid');
 select public.mw_repair_add('mw_post_views', 'viewed_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
 select public.mw_repair_key('mw_post_views', array['post_id', 'viewer_id']);
+-- mw_follow_requests
+select public.mw_repair_add('mw_follow_requests', 'requester_id', 'uuid references auth.users(id) on delete cascade', 'uuid');
+select public.mw_repair_add('mw_follow_requests', 'target_id', 'uuid references auth.users(id) on delete cascade', 'uuid');
+select public.mw_repair_add('mw_follow_requests', 'created_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
+select public.mw_repair_key('mw_follow_requests', array['requester_id', 'target_id']);
 -- mw_room_cleanup_queue
 select public.mw_repair_add('mw_room_cleanup_queue', 'room_name', 'text', 'text');
 select public.mw_repair_add('mw_room_cleanup_queue', 'requested_by', 'uuid references auth.users(id) on delete cascade', 'uuid');
@@ -524,7 +532,18 @@ select public.mw_repair_add('mw_dm_ephemeral_payloads', 'metadata', 'jsonb not n
 select public.mw_repair_add('mw_dm_ephemeral_payloads', 'created_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
 select public.mw_repair_key('mw_dm_ephemeral_payloads', array['id']);
 select public.mw_repair_key('mw_dm_ephemeral_payloads', array['message_id']);
-
+-- mw_dm_group_reads
+select public.mw_repair_add('mw_dm_group_reads', 'group_id', 'uuid references public.mw_dm_groups(id) on delete cascade', 'uuid');
+select public.mw_repair_add('mw_dm_group_reads', 'user_id', 'uuid references auth.users(id) on delete cascade', 'uuid');
+select public.mw_repair_add('mw_dm_group_reads', 'read_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
+select public.mw_repair_key('mw_dm_group_reads', array['group_id', 'user_id']);
+-- mw_follow_notifications
+select public.mw_repair_add('mw_follow_notifications', 'id', 'uuid default gen_random_uuid()', 'uuid default gen_random_uuid()');
+select public.mw_repair_add('mw_follow_notifications', 'recipient_id', 'uuid references auth.users(id) on delete cascade', 'uuid');
+select public.mw_repair_add('mw_follow_notifications', 'actor_id', 'uuid references auth.users(id) on delete cascade', 'uuid');
+select public.mw_repair_add('mw_follow_notifications', 'actor_name', 'text not null default ''MilkyWay''', 'text not null default ''MilkyWay''');
+select public.mw_repair_add('mw_follow_notifications', 'created_at', 'timestamptz not null default now()', 'timestamptz not null default now()');
+select public.mw_repair_key('mw_follow_notifications', array['id']);
 -- The live-session table is provisioned separately from this migration set.
 select public.mw_repair_add('mw_video_live_sessions', 'host_name', 'text', 'text');
 select public.mw_repair_add('mw_video_live_sessions', 'is_live', 'boolean', 'boolean');
@@ -570,8 +589,8 @@ select public.mw_repair_relax('mw_gift_events', array['id', 'sender_id', 'receiv
 select public.mw_repair_relax('mw_wallet_topups', array['id', 'user_id', 'amount_tzs', 'coins', 'network', 'phone', 'reference', 'currency', 'local_minor', 'local_digits', 'status', 'admin_note', 'decided_by', 'decided_at', 'created_at']);
 select public.mw_repair_relax('mw_wallet_topup_codes', array['id', 'topup_id', 'user_id', 'code_hash', 'code_plain', 'coins', 'redeemed_by', 'redeemed_at', 'created_at']);
 select public.mw_repair_relax('mw_wallet_withdrawals', array['id', 'user_id', 'coins', 'payout_tzs', 'cut_pct', 'network', 'phone', 'account_name', 'currency', 'local_minor', 'local_digits', 'status', 'payout_ref', 'admin_note', 'decided_by', 'decided_at', 'created_at']);
-select public.mw_repair_relax('mw_live_room_settings', array['room_name', 'room_id', 'host_id', 'settings', 'guest_layout', 'auto_accept_requests', 'who_can_join', 'updated_at']);
-select public.mw_repair_relax('mw_live_room_members', array['room_name', 'user_id', 'name', 'avatar', 'state', 'host_muted', 'updated_at']);
+select public.mw_repair_relax('mw_live_room_settings', array['room_name', 'host_id', 'settings', 'updated_at', 'room_id', 'guest_layout', 'auto_accept_requests', 'who_can_join']);
+select public.mw_repair_relax('mw_live_room_members', array['room_name', 'user_id', 'name', 'avatar', 'state', 'host_muted', 'updated_at', 'room_id']);
 select public.mw_repair_relax('mw_live_room_messages', array['id', 'room_name', 'user_id', 'name', 'avatar', 'kind', 'body', 'deleted', 'created_at']);
 select public.mw_repair_relax('mw_saves', array['post_id', 'user_id', 'created_at']);
 select public.mw_repair_relax('mw_post_notifications', array['id', 'recipient_id', 'actor_id', 'post_id', 'actor_name', 'caption', 'created_at']);
@@ -580,10 +599,13 @@ select public.mw_repair_relax('mw_creator_services', array['id', 'creator_id', '
 select public.mw_repair_relax('mw_service_inquiries', array['id', 'service_id', 'creator_id', 'requester_id', 'client_name', 'message', 'preferred_at', 'status', 'creator_reply', 'created_at']);
 select public.mw_repair_relax('mw_creator_pins', array['creator_id', 'post_id', 'created_at']);
 select public.mw_repair_relax('mw_post_views', array['post_id', 'viewer_id', 'viewed_at']);
+select public.mw_repair_relax('mw_follow_requests', array['requester_id', 'target_id', 'created_at']);
 select public.mw_repair_relax('mw_room_cleanup_queue', array['room_name', 'requested_by', 'requested_at', 'attempts', 'next_attempt_at', 'lease_id', 'lease_until', 'last_error']);
 select public.mw_repair_relax('mw_live_room_likes', array['id', 'room_name', 'user_id', 'like_count', 'created_at']);
 select public.mw_repair_relax('mw_fcm_devices', array['token', 'user_id', 'platform', 'updated_at']);
 select public.mw_repair_relax('mw_dm_ephemeral_payloads', array['id', 'message_id', 'group_id', 'body', 'bucket', 'object_path', 'content_type', 'metadata', 'created_at']);
+select public.mw_repair_relax('mw_dm_group_reads', array['group_id', 'user_id', 'read_at']);
+select public.mw_repair_relax('mw_follow_notifications', array['id', 'recipient_id', 'actor_id', 'actor_name', 'created_at']);
 
 -- ===============================================================================================================
 -- supabase/migrations/20261001_milkyway_dm_core.sql
@@ -1002,6 +1024,30 @@ BEGIN
     GRANT EXECUTE ON FUNCTION public.mw_is_admin() TO authenticated;
   END IF;
 END $$;
+
+-- ===============================================================================================================
+-- supabase/migrations/20261104_milkyway_live_session_schema_compat.sql
+-- ===============================================================================================================
+alter table if exists public.mw_video_live_sessions add column if not exists host_name text;
+alter table if exists public.mw_video_live_sessions add column if not exists is_live boolean;
+
+do $$
+begin
+  if to_regclass('public.mw_video_live_sessions') is not null then
+    if exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'mw_video_live_sessions' and column_name = 'status'
+    ) then
+      execute 'update public.mw_video_live_sessions set is_live = (lower(status::text) = ''live'')';
+    end if;
+    update public.mw_video_live_sessions set is_live = false where is_live is null;
+    alter table public.mw_video_live_sessions alter column is_live set default false;
+    alter table public.mw_video_live_sessions alter column is_live set not null;
+  end if;
+end
+$$;
+
+notify pgrst, 'reload schema';
 
 -- ===============================================================================================================
 -- supabase/migrations/20261105_milkyway_api_account.sql
@@ -1636,30 +1682,6 @@ grant execute on function public.mw_group_remove_member(uuid, uuid, boolean) to 
 grant execute on function public.mw_group_unblock(uuid, uuid) to authenticated;
 grant execute on function public.mw_group_leave(uuid) to authenticated;
 grant execute on function public.mw_group_delete(uuid) to authenticated;
-
-notify pgrst, 'reload schema';
-
--- ===============================================================================================================
--- supabase/migrations/20261104_milkyway_live_session_schema_compat.sql
--- ===============================================================================================================
-alter table if exists public.mw_video_live_sessions add column if not exists host_name text;
-alter table if exists public.mw_video_live_sessions add column if not exists is_live boolean;
-
-do $$
-begin
-  if to_regclass('public.mw_video_live_sessions') is not null then
-    if exists (
-      select 1 from information_schema.columns
-      where table_schema = 'public' and table_name = 'mw_video_live_sessions' and column_name = 'status'
-    ) then
-      execute 'update public.mw_video_live_sessions set is_live = (lower(status::text) = ''live'')';
-    end if;
-    update public.mw_video_live_sessions set is_live = false where is_live is null;
-    alter table public.mw_video_live_sessions alter column is_live set default false;
-    alter table public.mw_video_live_sessions alter column is_live set not null;
-  end if;
-end
-$$;
 
 notify pgrst, 'reload schema';
 
@@ -2583,12 +2605,8 @@ end $$;
 
 create table if not exists public.mw_live_room_settings (
   room_name text primary key,
-  room_id uuid,
   host_id uuid not null,
   settings jsonb not null default '{}'::jsonb,
-  guest_layout integer not null default 9,
-  auto_accept_requests boolean not null default false,
-  who_can_join text not null default 'followers',
   updated_at timestamptz not null default now()
 );
 
@@ -2750,7 +2768,6 @@ notify pgrst, 'reload schema';
 -- Saving a post inserts { post_id, user_id } as the signed-in user (upsert with "ignore duplicates"). The table had no
 -- usable INSERT policy for that, so every save was refused. This resets mw_saves to one clear set of rules:
 -- people read, add and remove only their own saves. Idempotent: safe to run more than once.
-
 create table if not exists public.mw_saves (
   post_id uuid not null,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -2829,7 +2846,6 @@ notify pgrst, 'reload schema';
 -- ===============================================================================================================
 -- MilkyWay owner dashboard: the app owner (mw_is_admin()) can remove any post and end any LIVE from the in-app Admin panel.
 -- Idempotent. Included in supabase/milkyway-schema-repair.sql.
-
 create or replace function public.mw_admin_delete_post(p_post uuid)
 returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -2859,45 +2875,9 @@ grant execute on function public.mw_admin_end_live(text) to authenticated;
 -- ===============================================================================================================
 -- Repair drifted LIVE settings columns and publish per-follower post notifications over Supabase Realtime.
 alter table public.mw_live_room_settings
-  add column if not exists room_id uuid,
   add column if not exists host_id uuid,
   add column if not exists settings jsonb not null default '{}'::jsonb,
-  add column if not exists guest_layout integer,
-  add column if not exists auto_accept_requests boolean,
-  add column if not exists who_can_join text,
   add column if not exists updated_at timestamptz not null default now();
-
-drop policy if exists mw_live_settings_read on public.mw_live_room_settings;
-drop policy if exists mw_live_settings_host on public.mw_live_room_settings;
-
-alter table public.mw_live_room_settings
-  alter column room_id drop default,
-  alter column host_id drop default,
-  alter column guest_layout drop default,
-  alter column auto_accept_requests drop default,
-  alter column who_can_join drop default,
-  alter column room_id drop not null,
-  alter column host_id drop not null;
-
-alter table public.mw_live_room_settings
-  alter column room_id type uuid using case
-    when coalesce(room_id::text, '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-      then room_id::text::uuid
-    else null
-  end,
-  alter column host_id type uuid using case
-    when coalesce(host_id::text, '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-      then host_id::text::uuid
-    else null
-  end,
-  alter column guest_layout type integer using case
-    when coalesce(guest_layout::text, '') ~ '^[0-9]{1,9}$'
-      then greatest(2, least(9, guest_layout::text::integer))
-    else 9
-  end,
-  alter column auto_accept_requests type boolean using
-    lower(coalesce(auto_accept_requests::text, '')) in ('true', 't', 'yes', '1'),
-  alter column who_can_join type text using who_can_join::text;
 
 with room_hosts as (
   select room_name, min(host_id::text)::uuid as host_id
@@ -2911,87 +2891,6 @@ set host_id = room_hosts.host_id
 from room_hosts
 where room_settings.host_id is null
   and room_settings.room_name = room_hosts.room_name;
-
-update public.mw_live_room_settings as room_settings
-set room_name = session.room_name,
-    host_id = coalesce(room_settings.host_id, session.host_id)
-from public.mw_video_live_sessions as session
-where room_settings.room_id = session.id
-  and room_settings.room_name is null;
-
-update public.mw_live_room_settings as room_settings
-set room_id = coalesce(room_settings.room_id, session.id),
-    host_id = coalesce(room_settings.host_id, session.host_id)
-from public.mw_video_live_sessions as session
-where room_settings.room_name = session.room_name;
-
-do $$
-begin
-  if exists (
-    select 1
-    from public.mw_live_room_settings
-    where host_id is null
-  ) then
-    raise notice 'Some settings rows have no matching live session; host_id remains nullable for those legacy rows.';
-  else
-    alter table public.mw_live_room_settings
-      alter column host_id set not null;
-  end if;
-end
-$$;
-
-update public.mw_live_room_settings
-set guest_layout = case
-      when coalesce(settings ->> 'layout', '') ~ '^[0-9]{1,9}$'
-        then greatest(2, least(9, (settings ->> 'layout')::integer))
-      else coalesce(guest_layout, 9)
-    end,
-    auto_accept_requests = case
-      when coalesce(settings ->> 'autoAcceptRequests', settings ->> 'auto_accept_requests') in ('true', 'false')
-        then coalesce(settings ->> 'autoAcceptRequests', settings ->> 'auto_accept_requests') = 'true'
-      when settings ? 'admission'
-        then settings ->> 'admission' = 'open'
-      else coalesce(auto_accept_requests, false)
-    end,
-    who_can_join = case
-      when coalesce(settings ->> 'whoCanJoin', settings ->> 'who_can_join') in ('everyone', 'followers', 'friends', 'gifters')
-        then coalesce(settings ->> 'whoCanJoin', settings ->> 'who_can_join')
-      when settings ->> 'admission' = 'open'
-        then 'everyone'
-      when who_can_join in ('everyone', 'followers', 'friends', 'gifters')
-        then who_can_join
-      else 'followers'
-    end,
-    updated_at = coalesce(updated_at, now());
-
-update public.mw_live_room_settings
-set settings = jsonb_set(
-  jsonb_set(
-    jsonb_set(
-      jsonb_set(coalesce(settings, '{}'::jsonb), '{layout}', to_jsonb(guest_layout)),
-      '{autoAcceptRequests}', to_jsonb(auto_accept_requests)
-    ),
-    '{whoCanJoin}', to_jsonb(who_can_join)
-  ),
-  '{admission}',
-  to_jsonb(case
-    when auto_accept_requests then 'open'
-    when settings ->> 'admission' = 'broadcast' then 'broadcast'
-    else 'approval'
-  end)
-);
-
-alter table public.mw_live_room_settings
-  alter column settings set default '{}'::jsonb,
-  alter column settings set not null,
-  alter column guest_layout set default 9,
-  alter column guest_layout set not null,
-  alter column auto_accept_requests set default false,
-  alter column auto_accept_requests set not null,
-  alter column who_can_join set default 'followers',
-  alter column who_can_join set not null,
-  alter column updated_at set default now(),
-  alter column updated_at set not null;
 
 create unique index if not exists mw_live_room_settings_room_name_key
   on public.mw_live_room_settings (room_name);
@@ -3349,6 +3248,69 @@ grant execute on function public.mw_wallet_credit_google_play(uuid, text, text, 
 notify pgrst, 'reload schema';
 
 -- ===============================================================================================================
+-- supabase/migrations/20261121_milkyway_live_alert_room.sql
+-- ===============================================================================================================
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'mw_live_alerts' and column_name = 'room_name'
+  ) and not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'mw_live_alerts' and column_name = 'room'
+  ) then
+    alter table public.mw_live_alerts rename column room_name to room;
+  elsif exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'mw_live_alerts' and column_name = 'room_name'
+  ) then
+    update public.mw_live_alerts set room = coalesce(room, room_name) where room is null;
+  end if;
+end;
+$$;
+
+create unique index if not exists mw_live_alerts_recipient_room_idx
+  on public.mw_live_alerts (recipient_id, room);
+
+create or replace function public.mw_live_announce(p_room text)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  live record;
+  cursor_id uuid := null;
+  batch_ids uuid[];
+  added integer;
+  total integer := 0;
+begin
+  if me is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
+  select s.host_id, s.host_name, s.title into live
+  from public.mw_video_live_sessions s
+  where s.room_name = p_room and s.host_id = me and s.is_live
+  limit 1;
+  if not found then raise exception 'Not allowed.' using errcode = '42501'; end if;
+  loop
+    select coalesce(array_agg(r.recipient_id order by r.recipient_id), '{}') into batch_ids
+    from public.mw_live_notification_recipients(me, cursor_id) r;
+    exit when coalesce(array_length(batch_ids, 1), 0) = 0;
+    insert into public.mw_live_alerts (recipient_id, host_id, room, host_name, title)
+    select t.id, me, p_room, live.host_name, live.title
+    from unnest(batch_ids) as t(id)
+    where coalesce((select pref.live_enabled from public.mw_notification_preferences pref where pref.user_id = t.id), true)
+    on conflict (recipient_id, room) do nothing;
+    get diagnostics added = row_count;
+    total := total + added;
+    cursor_id := batch_ids[array_length(batch_ids, 1)];
+    exit when array_length(batch_ids, 1) < 500;
+  end loop;
+  return jsonb_build_object('complete', true, 'notified', total);
+end;
+$$;
+
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
 -- supabase/migrations/20261122_milkyway_creator_studio.sql
 -- ===============================================================================================================
 alter table public.mw_posts add column if not exists scheduled_at timestamptz;
@@ -3527,6 +3489,72 @@ create index if not exists mw_dm_calls_incoming_idx
 notify pgrst, 'reload schema';
 
 -- ===============================================================================================================
+-- supabase/migrations/20261124_milkyway_follow_requests.sql
+-- ===============================================================================================================
+create table if not exists public.mw_follow_requests (
+  requester_id uuid not null references auth.users(id) on delete cascade,
+  target_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (requester_id, target_id),
+  check (requester_id <> target_id)
+);
+
+alter table public.mw_follow_requests enable row level security;
+drop policy if exists mw_follow_requests_read on public.mw_follow_requests;
+create policy mw_follow_requests_read on public.mw_follow_requests
+  for select to authenticated
+  using (requester_id = auth.uid() or target_id = auth.uid());
+drop policy if exists mw_follow_requests_create on public.mw_follow_requests;
+create policy mw_follow_requests_create on public.mw_follow_requests
+  for insert to authenticated
+  with check (
+    requester_id = auth.uid()
+    and exists (
+      select 1 from public.mw_profiles profile
+      where profile.id = target_id and coalesce(profile.is_private, false)
+    )
+    and not exists (
+      select 1 from public.mw_follows follow
+      where follow.follower_id = requester_id and follow.following_id = target_id
+    )
+  );
+drop policy if exists mw_follow_requests_delete on public.mw_follow_requests;
+create policy mw_follow_requests_delete on public.mw_follow_requests
+  for delete to authenticated
+  using (requester_id = auth.uid() or target_id = auth.uid());
+
+grant select, insert, delete on public.mw_follow_requests to authenticated;
+
+create or replace function public.mw_accept_follow_request(requester uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or requester = auth.uid() then
+    raise exception 'Not authorized to accept this follow request.' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.mw_follow_requests request
+    where request.requester_id = requester and request.target_id = auth.uid()
+  ) then
+    raise exception 'This follow request is no longer available.' using errcode = 'P0002';
+  end if;
+  insert into public.mw_follows (follower_id, following_id)
+  values (requester, auth.uid())
+  on conflict do nothing;
+  delete from public.mw_follow_requests
+  where requester_id = requester and target_id = auth.uid();
+end;
+$$;
+
+revoke all on function public.mw_accept_follow_request(uuid) from public;
+grant execute on function public.mw_accept_follow_request(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
 -- supabase/migrations/20261124_milkyway_live_member_updated_at.sql
 -- ===============================================================================================================
 -- Repair deployments where LIVE room members are missing the timestamp used by the API ordering and updates.
@@ -3543,6 +3571,233 @@ alter table public.mw_live_room_members
 
 create index if not exists mw_live_room_members_updated_idx
   on public.mw_live_room_members (room_name, updated_at desc);
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
+-- supabase/migrations/20261124_milkyway_profile_cover_storage.sql
+-- ===============================================================================================================
+alter table public.mw_profiles
+  add column if not exists cover_url text;
+
+insert into storage.buckets(id, name, public)
+values ('portfolio', 'portfolio', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists mw_profile_cover_insert on storage.objects;
+create policy mw_profile_cover_insert on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'portfolio'
+    and (storage.foldername(name))[1] = 'milkyway'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and (storage.foldername(name))[3] = 'covers'
+  );
+
+drop policy if exists mw_profile_cover_delete on storage.objects;
+create policy mw_profile_cover_delete on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'portfolio'
+    and (storage.foldername(name))[1] = 'milkyway'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and (storage.foldername(name))[3] = 'covers'
+  );
+
+-- ===============================================================================================================
+-- supabase/migrations/20261124_milkyway_username_privacy_onboarding.sql
+-- ===============================================================================================================
+alter table public.mw_profiles
+  add column if not exists username_auto_generated boolean not null default false,
+  add column if not exists username_updated_at timestamptz;
+
+do $$
+declare
+  profile_row record;
+  base_handle text;
+  candidate text;
+  suffix integer;
+begin
+  for profile_row in
+    select id, username
+    from public.mw_profiles
+    where username is not null and btrim(username) <> ''
+    order by lower(username), id
+  loop
+    base_handle := lower(btrim(profile_row.username));
+    base_handle := regexp_replace(base_handle, '[^a-z0-9._]+', '.', 'g');
+    base_handle := regexp_replace(base_handle, '[._]{2,}', '.', 'g');
+    base_handle := regexp_replace(base_handle, '^[.]+|[.]+$', '', 'g');
+    base_handle := left(base_handle, 20);
+    if length(base_handle) < 3 then base_handle := 'user'; end if;
+    if base_handle = any(array['admin', 'milkyway', 'nova', 'support', 'official', 'moderator', 'system', 'orbit']) then
+      base_handle := 'user';
+    end if;
+    candidate := base_handle;
+    suffix := 0;
+    while exists (
+      select 1 from public.mw_profiles existing
+      where existing.id <> profile_row.id and lower(existing.username) = candidate
+    ) loop
+      suffix := suffix + 1;
+      candidate := left(base_handle, 20 - length(suffix::text)) || suffix::text;
+    end loop;
+    if profile_row.username <> candidate then
+      update public.mw_profiles set username = candidate where id = profile_row.id;
+    end if;
+  end loop;
+end;
+$$;
+
+create unique index if not exists mw_profiles_username_lower_key
+  on public.mw_profiles (lower(username))
+  where username is not null and btrim(username) <> '';
+
+create or replace function public.mw_guard_profile_username()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  handle text;
+  base_handle text;
+  suffix integer := 0;
+begin
+  if tg_op = 'INSERT' then
+    handle := lower(nullif(btrim(new.username), ''));
+    if handle is not null then
+      if handle !~ '^[a-z0-9_][a-z0-9._]{1,18}[a-z0-9_]$' then
+        raise exception 'Username must be 3–20 lowercase letters, numbers, dots or underscores, and cannot start or end with a dot.'
+          using errcode = '22023';
+      end if;
+      if handle = any(array['admin', 'milkyway', 'nova', 'support', 'official', 'moderator', 'system', 'orbit']) then
+        raise exception 'That username is reserved.' using errcode = '22023';
+      end if;
+    end if;
+    new.username := handle;
+    if current_setting('mw.username_signup', true) is distinct from 'true' then
+      new.username_auto_generated := false;
+      new.username_updated_at := case when handle is null then null else now() end;
+    end if;
+    return new;
+  end if;
+
+  if new.username is not distinct from old.username then
+    new.username_auto_generated := old.username_auto_generated;
+    new.username_updated_at := old.username_updated_at;
+    return new;
+  end if;
+
+  handle := lower(nullif(btrim(new.username), ''));
+  if handle is null or handle !~ '^[a-z0-9_][a-z0-9._]{1,18}[a-z0-9_]$' then
+    raise exception 'Username must be 3–20 lowercase letters, numbers, dots or underscores, and cannot start or end with a dot.'
+      using errcode = '22023';
+  end if;
+  if handle = any(array['admin', 'milkyway', 'nova', 'support', 'official', 'moderator', 'system', 'orbit']) then
+    raise exception 'That username is reserved.' using errcode = '22023';
+  end if;
+  if old.username is null or btrim(old.username) = '' then
+    base_handle := handle;
+    while exists (
+      select 1 from public.mw_profiles existing
+      where existing.id <> old.id and lower(existing.username) = handle
+    ) loop
+      suffix := suffix + 1;
+      handle := left(base_handle, 20 - length(suffix::text)) || suffix::text;
+      new.username_auto_generated := true;
+    end loop;
+    new.username := handle;
+    new.username_auto_generated := coalesce(new.username_auto_generated, false);
+    new.username_updated_at := case when new.username_auto_generated then null else now() end;
+    return new;
+  end if;
+  new.username_auto_generated := old.username_auto_generated;
+  new.username_updated_at := old.username_updated_at;
+  if old.username is not null and btrim(old.username) <> ''
+    and not coalesce(old.username_auto_generated, false)
+    and old.username_updated_at is not null
+    and old.username_updated_at > now() - interval '72 hours' then
+    raise exception 'Username can be changed once every 72 hours.' using errcode = 'P0001';
+  end if;
+
+  new.username := handle;
+  new.username_auto_generated := false;
+  new.username_updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists mw_guard_profile_username on public.mw_profiles;
+create trigger mw_guard_profile_username
+before insert or update of username, username_auto_generated, username_updated_at
+on public.mw_profiles
+for each row execute function public.mw_guard_profile_username();
+revoke all on function public.mw_guard_profile_username() from public;
+
+create or replace function public.mw_create_auth_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  requested_handle text := lower(nullif(btrim(new.raw_user_meta_data->>'username'), ''));
+  handle text;
+  display_name text := nullif(btrim(new.raw_user_meta_data->>'display_name'), '');
+  generated boolean := coalesce(new.raw_user_meta_data->>'username_auto_generated', 'false') = 'true';
+  base_handle text;
+  suffix integer := 0;
+begin
+  handle := requested_handle;
+  if requested_handle is null then generated := true; end if;
+  if handle is not null and (handle !~ '^[a-z0-9_][a-z0-9._]{1,18}[a-z0-9_]$'
+    or handle = any(array['admin', 'milkyway', 'nova', 'support', 'official', 'moderator', 'system', 'orbit'])) then
+    handle := null;
+    generated := true;
+  end if;
+  base_handle := coalesce(handle, left(regexp_replace(
+    regexp_replace(lower(split_part(coalesce(new.email, ''), '@', 1)), '[^a-z0-9._]+', '.', 'g'),
+    '^[._]+|[._]+$', '', 'g'), 20));
+  base_handle := regexp_replace(base_handle, '[._]{2,}', '.', 'g');
+  base_handle := left(regexp_replace(base_handle, '^[.]+|[.]+$', '', 'g'), 20);
+  if length(base_handle) < 3 then base_handle := 'user'; end if;
+  if base_handle = any(array['admin', 'milkyway', 'nova', 'support', 'official', 'moderator', 'system', 'orbit']) then
+    base_handle := 'user';
+    generated := true;
+  end if;
+  handle := base_handle;
+  while exists (select 1 from public.mw_profiles existing where lower(existing.username) = handle) loop
+    suffix := suffix + 1;
+    handle := left(base_handle, 20 - length(suffix::text)) || suffix::text;
+    generated := true;
+  end loop;
+  if display_name is null or display_name ~* '^[[:space:][:digit:][:punct:]]*$' then
+    display_name := initcap(regexp_replace(
+      regexp_replace(split_part(coalesce(new.email, ''), '@', 1), '[0-9]+$', '', 'g'),
+      '[._-]+', ' ', 'g'));
+    if display_name is null or length(btrim(display_name)) < 2 then display_name := 'MilkyWay User'; end if;
+  end if;
+
+  perform set_config('mw.username_signup', 'true', true);
+  insert into public.mw_profiles (id, display_name, username, username_auto_generated, username_updated_at)
+  values (new.id, display_name, handle, generated, case when generated or handle is null then null else now() end)
+  on conflict (id) do update
+  set display_name = excluded.display_name,
+      username = coalesce(nullif(public.mw_profiles.username, ''), excluded.username),
+      username_auto_generated = case when nullif(public.mw_profiles.username, '') is null
+        then excluded.username_auto_generated else public.mw_profiles.username_auto_generated end,
+      username_updated_at = case when nullif(public.mw_profiles.username, '') is null
+        then excluded.username_updated_at else public.mw_profiles.username_updated_at end;
+  perform set_config('mw.username_signup', '', true);
+
+  return new;
+end;
+$$;
+
+drop trigger if exists mw_create_auth_profile on auth.users;
+create trigger mw_create_auth_profile
+after insert on auth.users
+for each row execute function public.mw_create_auth_profile();
+revoke all on function public.mw_create_auth_profile() from public;
+
 notify pgrst, 'reload schema';
 
 -- ===============================================================================================================
@@ -4757,186 +5012,6 @@ end
 $$;
 
 -- ===============================================================================================================
--- supabase/migrations/20261221_milkyway_live_members_table_repair.sql
--- ===============================================================================================================
--- Restore the LIVE member table before installing the guest seat-allocation RPC.
-create table if not exists public.mw_live_room_members (
-  room_id uuid,
-  room_name text not null,
-  user_id uuid not null,
-  name text not null default 'MilkyWay user',
-  avatar text not null default '',
-  state text not null default 'viewer' check (state in ('viewer', 'pending', 'speaker')),
-  host_muted boolean not null default false,
-  updated_at timestamptz not null default now(),
-  primary key (room_name, user_id)
-);
-
-alter table public.mw_live_room_members
-  add column if not exists room_id uuid,
-  add column if not exists room_name text,
-  add column if not exists user_id uuid,
-  add column if not exists name text not null default 'MilkyWay user',
-  add column if not exists avatar text not null default '',
-  add column if not exists state text,
-  add column if not exists host_muted boolean not null default false,
-  add column if not exists updated_at timestamptz;
-
-update public.mw_live_room_members as member
-set room_name = session.room_name
-from public.mw_video_live_sessions as session
-where nullif(member.room_name, '') is null
-  and member.room_id = session.id;
-
-do $$
-begin
-  if exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'mw_live_room_members'
-      and column_name = 'role'
-  ) and exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'mw_live_room_members'
-      and column_name = 'status'
-  ) then
-    execute 'update public.mw_live_room_members
-      set state = case
-        when lower(coalesce("status"::text, '''')) in (''viewer'', ''pending'', ''speaker'')
-          then lower("status"::text)
-        when lower(coalesce("role"::text, '''')) in (''viewer'', ''pending'', ''speaker'')
-          then lower("role"::text)
-        else ''viewer''
-      end
-      where state is null or state not in (''viewer'', ''pending'', ''speaker'')
-        or (state = ''viewer'' and (
-          lower(coalesce("status"::text, '''')) in (''pending'', ''speaker'')
-          or lower(coalesce("role"::text, '''')) in (''pending'', ''speaker'')
-        ))';
-  else
-    update public.mw_live_room_members
-    set state = 'viewer'
-    where state is null;
-  end if;
-end;
-$$;
-
-do $$
-begin
-  if exists (
-    select 1
-    from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'mw_live_room_members'
-      and column_name = 'created_at'
-  ) then
-    execute 'update public.mw_live_room_members
-      set updated_at = coalesce(updated_at, created_at::timestamptz, now())
-      where updated_at is null';
-  else
-    update public.mw_live_room_members
-    set updated_at = now()
-    where updated_at is null;
-  end if;
-end;
-$$;
-
-alter table public.mw_live_room_members
-  alter column updated_at set default now(),
-  alter column updated_at set not null,
-  alter column name set default 'MilkyWay user',
-  alter column name set not null,
-  alter column avatar set default '',
-  alter column avatar set not null,
-  alter column state set default 'viewer',
-  alter column state set not null,
-  alter column host_muted set default false,
-  alter column host_muted set not null;
-
-delete from public.mw_live_room_members as member
-using (
-  select ctid,
-         row_number() over (
-           partition by coalesce(room_name, room_id::text), user_id
-           order by updated_at desc nulls last, ctid desc
-         ) as row_number
-  from public.mw_live_room_members
-) as duplicate
-where member.ctid = duplicate.ctid
-  and duplicate.row_number > 1;
-
-create unique index if not exists mw_live_room_members_room_user_uidx
-  on public.mw_live_room_members (room_name, user_id);
-create index if not exists mw_live_room_members_updated_idx
-  on public.mw_live_room_members (room_name, updated_at desc);
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.mw_live_room_members'::regclass
-      and conname = 'mw_live_room_members_state_check'
-  ) then
-    alter table public.mw_live_room_members
-      add constraint mw_live_room_members_state_check
-      check (state in ('viewer', 'pending', 'speaker'));
-  end if;
-end;
-$$;
-
-alter table public.mw_live_room_members enable row level security;
-revoke all on public.mw_live_room_members from public, anon;
-grant select, insert, update, delete on public.mw_live_room_members to authenticated;
-
-drop policy if exists mw_live_members_read on public.mw_live_room_members;
-create policy mw_live_members_read on public.mw_live_room_members
-  for select to authenticated using (public.mw_live_room_is_active(room_name));
-drop policy if exists mw_live_members_self on public.mw_live_room_members;
-drop policy if exists mw_live_members_self_insert on public.mw_live_room_members;
-create policy mw_live_members_self_insert on public.mw_live_room_members
-  for insert to authenticated
-  with check (public.mw_live_room_is_active(room_name)
-    and user_id = (select auth.uid())
-    and state in ('viewer', 'pending') and host_muted = false);
-drop policy if exists mw_live_members_self_update on public.mw_live_room_members;
-create policy mw_live_members_self_update on public.mw_live_room_members
-  for update to authenticated
-  using (public.mw_live_room_is_active(room_name) and user_id = (select auth.uid()))
-  with check (public.mw_live_room_is_active(room_name)
-    and user_id = (select auth.uid())
-    and state in ('viewer', 'pending') and host_muted = false);
-drop policy if exists mw_live_members_host on public.mw_live_room_members;
-drop policy if exists mw_live_members_host_update on public.mw_live_room_members;
-create policy mw_live_members_host_update on public.mw_live_room_members
-  for update to authenticated
-  using (public.mw_live_room_is_active(room_name) and public.mw_is_live_host(room_name))
-  with check (public.mw_live_room_is_active(room_name) and public.mw_is_live_host(room_name));
-drop policy if exists mw_live_members_self_delete on public.mw_live_room_members;
-create policy mw_live_members_self_delete on public.mw_live_room_members
-  for delete to authenticated
-  using (public.mw_live_room_is_active(room_name) and user_id = (select auth.uid()));
-drop policy if exists mw_live_members_host_delete on public.mw_live_room_members;
-create policy mw_live_members_host_delete on public.mw_live_room_members
-  for delete to authenticated
-  using (public.mw_live_room_is_active(room_name) and public.mw_is_live_host(room_name));
-
-do $$
-begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
-    and not exists (
-      select 1 from pg_publication_tables
-      where pubname = 'supabase_realtime'
-        and schemaname = 'public'
-        and tablename = 'mw_live_room_members'
-    ) then
-    alter publication supabase_realtime add table public.mw_live_room_members;
-  end if;
-end;
-$$;
-notify pgrst, 'reload schema';
-
--- ===============================================================================================================
 -- supabase/migrations/20261205_milkyway_live_guest_seat_allocation.sql
 -- ===============================================================================================================
 -- Allocate a guest seat atomically so concurrent joins and host approvals cannot overbook the stage.
@@ -5996,6 +6071,8 @@ begin
   delete from public.mw_dm_groups where id = p_group;
 end $$;
 
+notify pgrst, 'reload schema';
+
 -- ===============================================================================================================
 -- supabase/migrations/20261212_milkyway_group_message_moderation.sql
 -- ===============================================================================================================
@@ -6027,9 +6104,12 @@ begin
   delete from public.mw_dm_groups where id = p_group;
 end $$;
 
+notify pgrst, 'reload schema';
+
 -- ===============================================================================================================
 -- supabase/migrations/20261213_milkyway_dm_livekit_rooms.sql
 -- ===============================================================================================================
+-- Authorize cleanup for deterministic, participant-pair DM LiveKit rooms.
 create or replace function public.mw_room_cleanup_enqueue(p_room_name text)
 returns void
 language plpgsql security definer set search_path = ''
@@ -6077,6 +6157,498 @@ end
 $$;
 revoke all on function public.mw_room_cleanup_enqueue(text) from public, anon;
 grant execute on function public.mw_room_cleanup_enqueue(text) to authenticated;
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
+-- supabase/migrations/20261214_milkyway_dm_message_push.sql
+-- ===============================================================================================================
+-- Send private, content-free push alerts for newly received direct messages.
+create or replace function public.mw_push_delivery_relay()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  hook_secret text;
+  payload jsonb;
+begin
+  select decrypted_secret into hook_secret
+  from vault.decrypted_secrets
+  where name = 'FCM_WEBHOOK_SECRET'
+  limit 1;
+
+  if coalesce(hook_secret, '') = '' then
+    raise warning 'MilkyWay push relay skipped: FCM_WEBHOOK_SECRET is not stored in Supabase Vault.';
+    return new;
+  end if;
+
+  if tg_table_name = 'mw_post_notifications' then
+    payload := jsonb_build_object(
+      'type', 'post',
+      'record', jsonb_build_object(
+        'recipient_id', new.recipient_id,
+        'actor_name', new.actor_name,
+        'post_id', new.post_id,
+        'caption', new.caption
+      )
+    );
+  elsif tg_table_name = 'mw_dm_calls' and new.status = 'ringing' then
+    payload := jsonb_build_object(
+      'type', 'call',
+      'record', jsonb_build_object(
+        'id', new.id,
+        'caller_id', new.caller_id,
+        'callee_id', new.callee_id,
+        'status', new.status,
+        'offer', new.offer,
+        'created_at', new.created_at
+      )
+    );
+  elsif tg_table_name = 'mw_messages' and new.sender_id <> new.receiver_id then
+    payload := jsonb_build_object(
+      'type', 'message',
+      'record', jsonb_build_object(
+        'sender_id', new.sender_id,
+        'receiver_id', new.receiver_id
+      )
+    );
+  else
+    return new;
+  end if;
+
+  perform net.http_post(
+    url := 'https://masiyatunda.com/api/fcm?action=event',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-webhook-secret', hook_secret
+    ),
+    body := payload
+  );
+  return new;
+exception when others then
+  raise warning 'MilkyWay push relay request failed: %', sqlerrm;
+  return new;
+end;
+$$;
+revoke all on function public.mw_push_delivery_relay() from public, anon, authenticated;
+
+drop trigger if exists mw_messages_push on public.mw_messages;
+create trigger mw_messages_push
+  after insert on public.mw_messages
+  for each row execute function public.mw_push_delivery_relay();
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
+-- supabase/migrations/20261215_milkyway_notification_read_state.sql
+-- ===============================================================================================================
+alter table public.mw_post_notifications
+  add column if not exists read_at timestamptz;
+
+drop policy if exists mw_post_notifications_recipient_update on public.mw_post_notifications;
+create policy mw_post_notifications_recipient_update on public.mw_post_notifications
+  for update to authenticated
+  using (recipient_id = auth.uid())
+  with check (recipient_id = auth.uid());
+grant update (read_at) on public.mw_post_notifications to authenticated;
+
+create table if not exists public.mw_dm_group_reads (
+  group_id uuid not null references public.mw_dm_groups(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  read_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+alter table public.mw_dm_group_reads enable row level security;
+drop policy if exists mw_dm_group_reads_select_own on public.mw_dm_group_reads;
+create policy mw_dm_group_reads_select_own on public.mw_dm_group_reads
+  for select to authenticated using (user_id = auth.uid());
+grant select on public.mw_dm_group_reads to authenticated;
+
+create or replace function public.mw_dm_group_mark_read(p_group uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1 from public.mw_dm_group_members
+    where group_id = p_group and user_id = auth.uid()
+  ) then
+    raise exception 'Group membership not found.';
+  end if;
+  insert into public.mw_dm_group_reads (group_id, user_id, read_at)
+  values (p_group, auth.uid(), now())
+  on conflict (group_id, user_id) do update set read_at = excluded.read_at;
+end;
+$$;
+revoke all on function public.mw_dm_group_mark_read(uuid) from public, anon;
+grant execute on function public.mw_dm_group_mark_read(uuid) to authenticated;
+
+create or replace function public.mw_dm_call_notification_read(p_call uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.mw_dm_calls c
+  set answer = coalesce(case when jsonb_typeof(c.answer) = 'object' then c.answer else '{}'::jsonb end, '{}'::jsonb)
+    || jsonb_build_object(
+      'notification_read_by',
+      (case when jsonb_typeof(c.answer->'notification_read_by') = 'array'
+        then c.answer->'notification_read_by' else '[]'::jsonb end)
+        || jsonb_build_array(auth.uid()::text)
+    )
+  where c.id = p_call and c.callee_id = auth.uid();
+  if not found then
+    raise exception 'Call notification not found.';
+  end if;
+end;
+$$;
+revoke all on function public.mw_dm_call_notification_read(uuid) from public, anon;
+grant execute on function public.mw_dm_call_notification_read(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
+-- supabase/migrations/20261216_milkyway_watch_party_dm_access.sql
+-- ===============================================================================================================
+create or replace function public.mw_watch_party_channel_access(p_topic text, p_user uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  channel_parts text[] := string_to_array(coalesce(p_topic, ''), ':');
+  conversation_id uuid;
+  other_user uuid;
+begin
+  if p_user is null
+    or channel_parts[1] <> 'mw-watch'
+  then
+    return false;
+  end if;
+
+  if channel_parts[2] = 'dm' then
+    if array_length(channel_parts, 1) <> 4
+      or channel_parts[3] !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      or channel_parts[4] !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    then
+      return false;
+    end if;
+    conversation_id := channel_parts[3]::uuid;
+    other_user := channel_parts[4]::uuid;
+    if conversation_id >= other_user or p_user not in (conversation_id, other_user) then
+      return false;
+    end if;
+    other_user := case when p_user = conversation_id then other_user else conversation_id end;
+    return exists (
+      select 1
+      from public.mw_messages message
+      where (message.sender_id = p_user and message.receiver_id = other_user)
+        or (message.sender_id = other_user and message.receiver_id = p_user)
+    ) or public.mw_dm_contact_allowed(p_user, other_user);
+  end if;
+  if channel_parts[2] = 'group' then
+    if array_length(channel_parts, 1) <> 3
+      or channel_parts[3] !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    then
+      return false;
+    end if;
+    conversation_id := channel_parts[3]::uuid;
+    return public.mw_dm_is_group_member(conversation_id, p_user);
+  end if;
+  return false;
+end
+$$;
+
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
+-- supabase/migrations/20261217_milkyway_follow_notifications.sql
+-- ===============================================================================================================
+create table if not exists public.mw_follow_notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  actor_id uuid not null references auth.users(id) on delete cascade,
+  actor_name text not null default 'MilkyWay',
+  created_at timestamptz not null default now(),
+  check (recipient_id <> actor_id)
+);
+create index if not exists mw_follow_notifications_recipient_idx
+  on public.mw_follow_notifications (recipient_id, created_at desc);
+
+alter table public.mw_follow_notifications enable row level security;
+drop policy if exists mw_follow_notifications_recipient_read on public.mw_follow_notifications;
+create policy mw_follow_notifications_recipient_read on public.mw_follow_notifications
+  for select to authenticated using (recipient_id = auth.uid());
+revoke all on public.mw_follow_notifications from anon, authenticated;
+grant select on public.mw_follow_notifications to authenticated;
+
+create or replace function public.mw_notify_new_follower()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  actor_name text;
+begin
+  if new.follower_id = new.following_id then return new; end if;
+
+  select coalesce(nullif(profile.display_name, ''), nullif(profile.username, ''), 'MilkyWay')
+    into actor_name
+  from public.mw_profiles profile
+  where profile.id::text = new.follower_id::text;
+
+  if not exists (
+    select 1 from public.mw_blocks block
+    where (block.blocker_id::text = new.follower_id::text and block.blocked_id::text = new.following_id::text)
+       or (block.blocker_id::text = new.following_id::text and block.blocked_id::text = new.follower_id::text)
+  ) then
+    insert into public.mw_follow_notifications (recipient_id, actor_id, actor_name)
+    values (new.following_id::uuid, new.follower_id::uuid, coalesce(actor_name, 'MilkyWay'));
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.mw_notify_new_follower() from public, anon, authenticated;
+
+drop trigger if exists mw_follows_notify_recipient on public.mw_follows;
+create trigger mw_follows_notify_recipient
+  after insert on public.mw_follows
+  for each row execute function public.mw_notify_new_follower();
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'mw_follow_notifications'
+    ) then
+    alter publication supabase_realtime add table public.mw_follow_notifications;
+  end if;
+end $$;
+
+create or replace function public.mw_follow_push_relay()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  hook_secret text;
+begin
+  select decrypted_secret into hook_secret
+  from vault.decrypted_secrets
+  where name = 'FCM_WEBHOOK_SECRET'
+  limit 1;
+
+  if coalesce(hook_secret, '') = '' then
+    raise warning 'MilkyWay follow push relay skipped: FCM_WEBHOOK_SECRET is not stored in Supabase Vault.';
+    return new;
+  end if;
+
+  perform net.http_post(
+    url := 'https://masiyatunda.com/api/fcm?action=event',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-webhook-secret', hook_secret
+    ),
+    body := jsonb_build_object(
+      'type', 'follow',
+      'record', jsonb_build_object(
+        'id', new.id,
+        'recipient_id', new.recipient_id,
+        'actor_id', new.actor_id,
+        'actor_name', new.actor_name
+      )
+    )
+  );
+  return new;
+exception when others then
+  raise warning 'MilkyWay follow push relay request failed: %', sqlerrm;
+  return new;
+end;
+$$;
+revoke all on function public.mw_follow_push_relay() from public, anon, authenticated;
+
+drop trigger if exists mw_follow_notifications_push on public.mw_follow_notifications;
+create trigger mw_follow_notifications_push
+  after insert on public.mw_follow_notifications
+  for each row execute function public.mw_follow_push_relay();
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
+-- supabase/migrations/20261218_milkyway_post_delete_profile_search.sql
+-- ===============================================================================================================
+alter table public.mw_profiles
+  add column if not exists username text,
+  add column if not exists display_name text,
+  add column if not exists avatar_url text,
+  add column if not exists cover_url text,
+  add column if not exists bio text,
+  add column if not exists is_private boolean not null default false,
+  add column if not exists username_auto_generated boolean not null default false,
+  add column if not exists username_updated_at timestamptz;
+
+alter table public.mw_profiles enable row level security;
+
+grant select (id, username, display_name, avatar_url, cover_url, bio) on table public.mw_profiles to anon, authenticated;
+grant insert (id, username, display_name, avatar_url, cover_url, bio) on table public.mw_profiles to authenticated;
+grant update (username, display_name, avatar_url, cover_url, bio) on table public.mw_profiles to authenticated;
+grant insert (username_auto_generated, username_updated_at) on table public.mw_profiles to authenticated;
+grant update (username_auto_generated, username_updated_at) on table public.mw_profiles to authenticated;
+
+do $$
+declare
+  profile_column text;
+begin
+  foreach profile_column in array array['username_auto_generated', 'username_updated_at', 'role', 'status', 'interests', 'is_admin', 'allow_messages'] loop
+    if exists (
+      select 1 from information_schema.columns c
+      where c.table_schema = 'public' and c.table_name = 'mw_profiles' and c.column_name = profile_column
+    ) then
+      execute format('grant select (%I) on table public.mw_profiles to authenticated', profile_column);
+    end if;
+  end loop;
+
+  if exists (
+    select 1 from information_schema.columns c
+    where c.table_schema = 'public' and c.table_name = 'mw_profiles' and c.column_name = 'full_name'
+  ) then
+    execute 'grant select (full_name) on table public.mw_profiles to anon, authenticated';
+  end if;
+end;
+$$;
+
+drop policy if exists mw_profiles_public_search on public.mw_profiles;
+create policy mw_profiles_public_search
+on public.mw_profiles
+for select
+to anon, authenticated
+using (
+  coalesce(is_private, false) = false
+  or id::text = (select auth.uid())::text
+);
+
+drop policy if exists mw_profiles_insert_self on public.mw_profiles;
+create policy mw_profiles_insert_self
+on public.mw_profiles
+for insert
+to authenticated
+with check (id::text = (select auth.uid())::text);
+
+drop policy if exists mw_profiles_update_self on public.mw_profiles;
+create policy mw_profiles_update_self
+on public.mw_profiles
+for update
+to authenticated
+using (id::text = (select auth.uid())::text)
+with check (id::text = (select auth.uid())::text);
+
+insert into storage.buckets(id, name, public)
+values ('portfolio', 'portfolio', true)
+on conflict (id) do update set public = true;
+
+grant select, insert, update, delete on table storage.objects to authenticated;
+
+drop policy if exists mw_portfolio_owner_select on storage.objects;
+create policy mw_portfolio_owner_select
+on storage.objects
+for select
+to authenticated
+using (
+  bucket_id = 'portfolio'
+  and (storage.foldername(name))[1] = 'milkyway'
+  and (storage.foldername(name))[2] = auth.uid()::text
+);
+
+drop policy if exists mw_portfolio_owner_insert on storage.objects;
+create policy mw_portfolio_owner_insert
+on storage.objects
+for insert
+to authenticated
+with check (
+  bucket_id = 'portfolio'
+  and (storage.foldername(name))[1] = 'milkyway'
+  and (storage.foldername(name))[2] = auth.uid()::text
+);
+
+drop policy if exists mw_portfolio_owner_update on storage.objects;
+create policy mw_portfolio_owner_update
+on storage.objects
+for update
+to authenticated
+using (
+  bucket_id = 'portfolio'
+  and (storage.foldername(name))[1] = 'milkyway'
+  and (storage.foldername(name))[2] = auth.uid()::text
+)
+with check (
+  bucket_id = 'portfolio'
+  and (storage.foldername(name))[1] = 'milkyway'
+  and (storage.foldername(name))[2] = auth.uid()::text
+);
+
+drop policy if exists mw_portfolio_owner_delete on storage.objects;
+create policy mw_portfolio_owner_delete
+on storage.objects
+for delete
+to authenticated
+using (
+  bucket_id = 'portfolio'
+  and (storage.foldername(name))[1] = 'milkyway'
+  and (storage.foldername(name))[2] = auth.uid()::text
+);
+
+grant select, delete on table public.mw_posts to authenticated;
+alter table public.mw_posts enable row level security;
+
+drop policy if exists mw_posts_delete on public.mw_posts;
+create policy mw_posts_delete
+on public.mw_posts
+for delete
+to authenticated
+using (author_id::text = (select auth.uid())::text);
+
+create or replace function public.mw_cleanup_post_children()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if pg_catalog.to_regclass('public.mw_signals') is not null then
+    execute 'delete from public.mw_signals where post_id = $1' using old.id;
+  end if;
+  if pg_catalog.to_regclass('public.mw_saves') is not null then
+    execute 'delete from public.mw_saves where post_id = $1' using old.id;
+  end if;
+  if pg_catalog.to_regclass('public.mw_echoes') is not null then
+    execute 'delete from public.mw_echoes where post_id = $1' using old.id;
+  end if;
+  if pg_catalog.to_regclass('public.mw_post_files') is not null then
+    execute 'delete from public.mw_post_files where post_id = $1' using old.id;
+  end if;
+  if pg_catalog.to_regclass('public.mw_post_watermarks') is not null then
+    execute 'delete from public.mw_post_watermarks where post_id = $1' using old.id;
+  end if;
+  return old;
+end;
+$$;
+
+revoke all on function public.mw_cleanup_post_children() from public, anon, authenticated;
+drop trigger if exists mw_posts_cleanup_children on public.mw_posts;
+create trigger mw_posts_cleanup_children
+before delete on public.mw_posts
+for each row execute function public.mw_cleanup_post_children();
+notify pgrst, 'reload schema';
 
 -- ===============================================================================================================
 -- supabase/migrations/20261219_milkyway_dm_privacy_calls_groups.sql
@@ -6160,6 +6732,7 @@ create policy mw_dm_calls_update on public.mw_dm_calls
 grant select, insert on public.mw_dm_calls to authenticated;
 revoke update on public.mw_dm_calls from authenticated;
 grant update (status, answer, ended_at) on public.mw_dm_calls to authenticated;
+notify pgrst, 'reload schema';
 
 -- ===============================================================================================================
 -- supabase/migrations/20261220_milkyway_dm_privacy_metadata_fallback.sql
@@ -6233,69 +6806,500 @@ grant execute on function public.mw_dm_contact_allowed(uuid, uuid) to authentica
 drop policy if exists mw_messages_send on public.mw_messages;
 create policy mw_messages_send on public.mw_messages for insert to authenticated
   with check (sender_id = auth.uid() and public.mw_dm_contact_allowed(sender_id, receiver_id));
+notify pgrst, 'reload schema';
 
 -- ===============================================================================================================
--- supabase/migrations/20261220_milkyway_dm_privacy_metadata_fallback.sql
+-- supabase/migrations/20261221_milkyway_live_members_table_repair.sql
 -- ===============================================================================================================
--- The account API mirrors message preferences into Auth metadata when preference RPCs
--- are unavailable. Use that saved choice before the profile default so the UI and RLS agree.
-create or replace function public.mw_dm_contact_allowed(sender uuid, receiver uuid)
+-- Restore the LIVE member table when an earlier migration was not applied, and
+-- keep its indexes, permissions, policies, and realtime publication aligned.
+create table if not exists public.mw_live_room_members (
+  room_id uuid,
+  room_name text not null,
+  user_id uuid not null,
+  name text not null default 'MilkyWay user',
+  avatar text not null default '',
+  state text not null default 'viewer' check (state in ('viewer', 'pending', 'speaker')),
+  host_muted boolean not null default false,
+  updated_at timestamptz not null default now(),
+  primary key (room_name, user_id)
+);
+
+alter table public.mw_live_room_members
+  add column if not exists room_id uuid,
+  add column if not exists room_name text,
+  add column if not exists user_id uuid,
+  add column if not exists name text not null default 'MilkyWay user',
+  add column if not exists avatar text not null default '',
+  add column if not exists state text,
+  add column if not exists host_muted boolean not null default false,
+  add column if not exists updated_at timestamptz;
+
+update public.mw_live_room_members as member
+set room_name = session.room_name
+from public.mw_video_live_sessions as session
+where nullif(member.room_name, '') is null
+  and member.room_id = session.id;
+
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'mw_live_room_members'
+      and column_name = 'role'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'mw_live_room_members'
+      and column_name = 'status'
+  ) then
+    execute 'update public.mw_live_room_members
+      set state = case
+        when lower(coalesce("status"::text, '''')) in (''viewer'', ''pending'', ''speaker'')
+          then lower("status"::text)
+        when lower(coalesce("role"::text, '''')) in (''viewer'', ''pending'', ''speaker'')
+          then lower("role"::text)
+        else ''viewer''
+      end
+      where state is null or state not in (''viewer'', ''pending'', ''speaker'')
+        or (state = ''viewer'' and (
+          lower(coalesce("status"::text, '''')) in (''pending'', ''speaker'')
+          or lower(coalesce("role"::text, '''')) in (''pending'', ''speaker'')
+        ))';
+  else
+    update public.mw_live_room_members
+    set state = 'viewer'
+    where state is null;
+  end if;
+end;
+$$;
+
+do $$
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'mw_live_room_members'
+      and column_name = 'created_at'
+  ) then
+    execute 'update public.mw_live_room_members
+      set updated_at = coalesce(updated_at, created_at::timestamptz, now())
+      where updated_at is null';
+  else
+    update public.mw_live_room_members
+    set updated_at = now()
+    where updated_at is null;
+  end if;
+end;
+$$;
+
+alter table public.mw_live_room_members
+  alter column updated_at set default now(),
+  alter column updated_at set not null,
+  alter column name set default 'MilkyWay user',
+  alter column name set not null,
+  alter column avatar set default '',
+  alter column avatar set not null,
+  alter column state set default 'viewer',
+  alter column state set not null,
+  alter column host_muted set default false,
+  alter column host_muted set not null;
+
+delete from public.mw_live_room_members as member
+using (
+  select ctid,
+         row_number() over (
+           partition by coalesce(room_name, room_id::text), user_id
+           order by updated_at desc nulls last, ctid desc
+         ) as row_number
+  from public.mw_live_room_members
+) as duplicate
+where member.ctid = duplicate.ctid
+  and duplicate.row_number > 1;
+
+create unique index if not exists mw_live_room_members_room_user_uidx
+  on public.mw_live_room_members (room_name, user_id);
+create index if not exists mw_live_room_members_updated_idx
+  on public.mw_live_room_members (room_name, updated_at desc);
+
+create or replace function public.mw_is_live_host(room text)
 returns boolean
-language sql stable security definer set search_path = ''
+language sql
+stable
+security definer
+set search_path = ''
 as $$
-  with receiver_rule as (
-    select coalesce(
-      (
-        select account.raw_user_meta_data #>> '{mw_preferences,allowMessages}'
-        from auth.users account
-        where account.id = receiver
-          and account.raw_user_meta_data #>> '{mw_preferences,allowMessages}' in ('everyone', 'followers', 'nobody')
-      ),
-      (
-        select to_jsonb(profile)->>'allow_messages'
-        from public.mw_profiles profile
-        where profile.id = receiver
-      ),
-      'everyone'
-    ) as allow_messages
+  select exists (
+    select 1
+    from public.mw_video_live_sessions as session
+    where session.room_name = room
+      and session.host_id = auth.uid()
+  );
+$$;
+
+revoke all on function public.mw_is_live_host(text) from public, anon, authenticated;
+grant execute on function public.mw_is_live_host(text) to authenticated;
+
+create or replace function public.mw_live_room_is_active(room text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.mw_video_live_sessions as session
+    where session.room_name = room
+      and session.is_live is true
+  );
+$$;
+
+revoke all on function public.mw_live_room_is_active(text) from public, anon, authenticated;
+grant execute on function public.mw_live_room_is_active(text) to authenticated;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.mw_live_room_members'::regclass
+      and conname = 'mw_live_room_members_state_check'
+  ) then
+    alter table public.mw_live_room_members
+      add constraint mw_live_room_members_state_check
+      check (state in ('viewer', 'pending', 'speaker'));
+  end if;
+end;
+$$;
+
+alter table public.mw_live_room_members enable row level security;
+revoke all on public.mw_live_room_members from public, anon;
+grant select, insert, update, delete on public.mw_live_room_members to authenticated;
+
+drop policy if exists mw_live_members_read on public.mw_live_room_members;
+create policy mw_live_members_read on public.mw_live_room_members
+  for select to authenticated
+  using (public.mw_live_room_is_active(room_name));
+
+drop policy if exists mw_live_members_self on public.mw_live_room_members;
+drop policy if exists mw_live_members_self_insert on public.mw_live_room_members;
+create policy mw_live_members_self_insert on public.mw_live_room_members
+  for insert to authenticated
+  with check (
+    public.mw_live_room_is_active(room_name)
+    and user_id = (select auth.uid())
+    and state in ('viewer', 'pending')
+    and host_muted = false
+  );
+
+drop policy if exists mw_live_members_self_update on public.mw_live_room_members;
+create policy mw_live_members_self_update on public.mw_live_room_members
+  for update to authenticated
+  using (
+    public.mw_live_room_is_active(room_name)
+    and user_id = (select auth.uid())
   )
-  select sender = auth.uid()
-    and sender <> receiver
+  with check (
+    public.mw_live_room_is_active(room_name)
+    and user_id = (select auth.uid())
+    and state in ('viewer', 'pending')
+    and host_muted = false
+  );
+
+drop policy if exists mw_live_members_host on public.mw_live_room_members;
+drop policy if exists mw_live_members_host_update on public.mw_live_room_members;
+create policy mw_live_members_host_update on public.mw_live_room_members
+  for update to authenticated
+  using (
+    public.mw_live_room_is_active(room_name)
+    and public.mw_is_live_host(room_name)
+  )
+  with check (
+    public.mw_live_room_is_active(room_name)
+    and public.mw_is_live_host(room_name)
+  );
+
+drop policy if exists mw_live_members_self_delete on public.mw_live_room_members;
+create policy mw_live_members_self_delete on public.mw_live_room_members
+  for delete to authenticated
+  using (
+    public.mw_live_room_is_active(room_name)
+    and user_id = (select auth.uid())
+  );
+
+drop policy if exists mw_live_members_host_delete on public.mw_live_room_members;
+create policy mw_live_members_host_delete on public.mw_live_room_members
+  for delete to authenticated
+  using (
+    public.mw_live_room_is_active(room_name)
+    and public.mw_is_live_host(room_name)
+  );
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
     and not exists (
       select 1
-      from public.mw_profiles profile
-      where profile.id = sender
-        and (
-          coalesce((to_jsonb(profile)->>'is_banned')::boolean, false)
-          or (
-            to_jsonb(profile)->>'suspended_until' is not null
-            and (to_jsonb(profile)->>'suspended_until')::timestamptz > now()
-          )
-        )
-    )
-    and (
-      receiver_rule.allow_messages = 'everyone'
-      or (
-        receiver_rule.allow_messages = 'followers'
-        and exists (
-          select 1 from public.mw_follows follow
-          where follow.follower_id = sender and follow.following_id = receiver
-        )
-      )
-    )
-    and not exists (
-      select 1 from public.mw_blocks block
-      where (block.blocker_id = sender and block.blocked_id = receiver)
-        or (block.blocker_id = receiver and block.blocked_id = sender)
-    )
-  from receiver_rule;
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'mw_live_room_members'
+    ) then
+    alter publication supabase_realtime add table public.mw_live_room_members;
+  end if;
+end;
 $$;
-revoke all on function public.mw_dm_contact_allowed(uuid, uuid) from public, anon;
-grant execute on function public.mw_dm_contact_allowed(uuid, uuid) to authenticated;
+notify pgrst, 'reload schema';
 
-drop policy if exists mw_messages_send on public.mw_messages;
-create policy mw_messages_send on public.mw_messages for insert to authenticated
-  with check (sender_id = auth.uid() and public.mw_dm_contact_allowed(sender_id, receiver_id));
+-- ===============================================================================================================
+-- supabase/migrations/20261222_milkyway_live_room_settings_columns.sql
+-- ===============================================================================================================
+-- Align multi-guest settings with the live session while preserving the JSON settings used by older clients.
+create table if not exists public.mw_live_room_settings (
+  room_name text primary key,
+  room_id uuid,
+  host_id uuid not null,
+  settings jsonb not null default '{}'::jsonb,
+  guest_layout integer not null default 9,
+  auto_accept_requests boolean not null default false,
+  who_can_join text not null default 'followers',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.mw_live_room_settings
+  add column if not exists room_name text,
+  add column if not exists room_id uuid,
+  add column if not exists host_id uuid,
+  add column if not exists settings jsonb not null default '{}'::jsonb,
+  add column if not exists guest_layout integer,
+  add column if not exists auto_accept_requests boolean,
+  add column if not exists who_can_join text,
+  add column if not exists updated_at timestamptz not null default now();
+
+drop policy if exists mw_live_settings_read on public.mw_live_room_settings;
+drop policy if exists mw_live_settings_host on public.mw_live_room_settings;
+
+alter table public.mw_live_room_settings
+  alter column room_id drop default,
+  alter column host_id drop default,
+  alter column guest_layout drop default,
+  alter column auto_accept_requests drop default,
+  alter column who_can_join drop default,
+  alter column room_id drop not null,
+  alter column host_id drop not null;
+
+alter table public.mw_live_room_settings
+  alter column room_id type uuid using case
+    when coalesce(room_id::text, '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then room_id::text::uuid
+    else null
+  end,
+  alter column host_id type uuid using case
+    when coalesce(host_id::text, '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then host_id::text::uuid
+    else null
+  end,
+  alter column guest_layout type integer using case
+    when coalesce(guest_layout::text, '') ~ '^[0-9]{1,9}$'
+      then greatest(2, least(9, guest_layout::text::integer))
+    else 9
+  end,
+  alter column auto_accept_requests type boolean using
+    lower(coalesce(auto_accept_requests::text, '')) in ('true', 't', 'yes', '1'),
+  alter column who_can_join type text using who_can_join::text;
+
+update public.mw_live_room_settings as room_settings
+set room_name = session.room_name,
+    host_id = coalesce(room_settings.host_id, session.host_id),
+    room_id = coalesce(room_settings.room_id, session.id)
+from public.mw_video_live_sessions as session
+where room_settings.room_id = session.id
+  and room_settings.room_name is null;
+
+update public.mw_live_room_settings as room_settings
+set room_id = coalesce(room_settings.room_id, session.id),
+    host_id = coalesce(room_settings.host_id, session.host_id)
+from public.mw_video_live_sessions as session
+where room_settings.room_name = session.room_name;
+
+do $$
+begin
+  if exists (
+    select 1
+    from public.mw_live_room_settings
+    where host_id is null
+  ) then
+    raise notice 'Some settings rows have no matching live session; host_id remains nullable for those legacy rows.';
+  else
+    alter table public.mw_live_room_settings
+      alter column host_id set not null;
+  end if;
+end
+$$;
+
+update public.mw_live_room_settings
+set settings = coalesce(settings, '{}'::jsonb),
+    guest_layout = case
+      when coalesce(settings ->> 'layout', '') ~ '^[0-9]{1,9}$'
+        then greatest(2, least(9, (settings ->> 'layout')::integer))
+      else coalesce(guest_layout, 9)
+    end,
+    auto_accept_requests = case
+      when coalesce(settings ->> 'autoAcceptRequests', settings ->> 'auto_accept_requests') in ('true', 'false')
+        then coalesce(settings ->> 'autoAcceptRequests', settings ->> 'auto_accept_requests') = 'true'
+      when settings ? 'admission'
+        then settings ->> 'admission' = 'open'
+      else coalesce(auto_accept_requests, false)
+    end,
+    who_can_join = case
+      when coalesce(settings ->> 'whoCanJoin', settings ->> 'who_can_join') in ('everyone', 'followers', 'friends', 'gifters')
+        then coalesce(settings ->> 'whoCanJoin', settings ->> 'who_can_join')
+      when settings ->> 'admission' = 'open'
+        then 'everyone'
+      when who_can_join in ('everyone', 'followers', 'friends', 'gifters')
+        then who_can_join
+      else 'followers'
+    end,
+    updated_at = coalesce(updated_at, now());
+
+update public.mw_live_room_settings
+set settings = jsonb_set(
+  jsonb_set(
+    jsonb_set(
+      jsonb_set(coalesce(settings, '{}'::jsonb), '{layout}', to_jsonb(guest_layout)),
+      '{autoAcceptRequests}', to_jsonb(auto_accept_requests)
+    ),
+    '{whoCanJoin}', to_jsonb(who_can_join)
+  ),
+  '{admission}',
+  to_jsonb(case
+    when auto_accept_requests then 'open'
+    when settings ->> 'admission' = 'broadcast' then 'broadcast'
+    else 'approval'
+  end)
+);
+
+alter table public.mw_live_room_settings
+  alter column settings set default '{}'::jsonb,
+  alter column settings set not null,
+  alter column guest_layout set default 9,
+  alter column guest_layout set not null,
+  alter column auto_accept_requests set default false,
+  alter column auto_accept_requests set not null,
+  alter column who_can_join set default 'followers',
+  alter column who_can_join set not null,
+  alter column updated_at set default now(),
+  alter column updated_at set not null;
+
+with duplicate_rows as (
+  select ctid,
+         row_number() over (partition by room_name order by updated_at desc nulls last, ctid desc) as row_number
+  from public.mw_live_room_settings
+  where room_name is not null
+)
+delete from public.mw_live_room_settings as room_settings
+using duplicate_rows
+where room_settings.ctid = duplicate_rows.ctid
+  and duplicate_rows.row_number > 1;
+
+create unique index if not exists mw_live_room_settings_room_name_key
+  on public.mw_live_room_settings (room_name);
+create index if not exists mw_live_room_settings_room_id_idx
+  on public.mw_live_room_settings (room_id);
+
+create or replace function public.mw_is_live_host(room text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1
+    from public.mw_video_live_sessions as session
+    where session.room_name = room and session.host_id = auth.uid()
+  );
+$$;
+grant execute on function public.mw_is_live_host(text) to authenticated;
+
+alter table public.mw_live_room_settings enable row level security;
+drop policy if exists mw_live_settings_read on public.mw_live_room_settings;
+create policy mw_live_settings_read on public.mw_live_room_settings
+  for select to authenticated using (true);
+drop policy if exists mw_live_settings_host on public.mw_live_room_settings;
+create policy mw_live_settings_host on public.mw_live_room_settings
+  for all to authenticated
+  using (public.mw_is_live_host(room_name))
+  with check (public.mw_is_live_host(room_name) and host_id = auth.uid());
+revoke all on public.mw_live_room_settings from anon;
+grant select, insert, update, delete on public.mw_live_room_settings to authenticated;
+notify pgrst, 'reload schema';
+
+-- ===============================================================================================================
+-- supabase/migrations/20261223_milkyway_dm_delete_for_everyone.sql
+-- ===============================================================================================================
+-- Delete a direct message through an authenticated, ownership-checked RPC instead of relying on
+-- PostgREST DELETE representation behavior and legacy nullable view_once values.
+alter table public.mw_messages
+  add column if not exists view_once boolean not null default false;
+
+update public.mw_messages
+set view_once = false
+where view_once is null;
+
+alter table public.mw_messages
+  alter column view_once set default false,
+  alter column view_once set not null;
+
+drop policy if exists mw_messages_delete_sender on public.mw_messages;
+create policy mw_messages_delete_sender on public.mw_messages
+  for delete to authenticated
+  using (sender_id = auth.uid() and coalesce(view_once, false) = false);
+
+grant delete on public.mw_messages to authenticated;
+
+create or replace function public.mw_message_delete_for_everyone(p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  deleted_id uuid;
+begin
+  if me is null then
+    raise exception 'Sign in first.' using errcode = '28000';
+  end if;
+  if p_id is null then
+    raise exception 'Invalid message ID.' using errcode = '22023';
+  end if;
+
+  delete from public.mw_messages as message
+  where message.id = p_id
+    and message.sender_id = me
+    and coalesce(message.view_once, false) = false
+  returning message.id into deleted_id;
+
+  if deleted_id is not null then
+    return true;
+  end if;
+
+  if exists (
+    select 1
+    from public.mw_messages as message
+    where message.id = p_id
+      and message.sender_id = me
+      and coalesce(message.view_once, false)
+  ) then
+    raise exception 'View-once messages cannot be deleted for everyone.' using errcode = '42501';
+  end if;
+
+  raise exception 'Message not found or not yours to delete.' using errcode = 'P0002';
+end
+$$;
+
+revoke all on function public.mw_message_delete_for_everyone(uuid) from public, anon;
+grant execute on function public.mw_message_delete_for_everyone(uuid) to authenticated;
+notify pgrst, 'reload schema';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 5. Final hardening and cleanup

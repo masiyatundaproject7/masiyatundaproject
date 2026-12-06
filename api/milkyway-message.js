@@ -176,9 +176,14 @@ export default async function handler(req, res) {
     if (req.method === 'DELETE') {
       const id = params.get('id') || '';
       if (!UUID.test(id)) throw new HttpError(400, 'Invalid message ID');
-      const table = isGroup ? `mw_dm_group_messages?id=eq.${id}&group_id=eq.${groupId}` : `mw_messages?id=eq.${id}`;
-      // The sender filter and row-level security both limit "Delete for everyone" to the person who sent it.
-      const removed = await rest(`${table}&sender_id=eq.${user.id}`, { method: 'DELETE' });
+      if (!isGroup) {
+        await rest('rpc/mw_message_delete_for_everyone', {
+          method: 'POST',
+          body: JSON.stringify({ p_id: id }),
+        });
+        return res.status(200).json({ ok: true, deleted: id });
+      }
+      const removed = await rest(`mw_dm_group_messages?id=eq.${id}&group_id=eq.${groupId}&sender_id=eq.${user.id}`, { method: 'DELETE' });
       if (!Array.isArray(removed) || !removed.length) throw new HttpError(404, 'Message not found or not yours to delete');
       return res.status(200).json({ ok: true, deleted: id });
     }
