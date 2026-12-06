@@ -22,6 +22,9 @@ alter table public.mw_live_room_settings
   add column if not exists who_can_join text,
   add column if not exists updated_at timestamptz not null default now();
 
+drop policy if exists mw_live_settings_read on public.mw_live_room_settings;
+drop policy if exists mw_live_settings_host on public.mw_live_room_settings;
+
 alter table public.mw_live_room_settings
   alter column room_id drop default,
   alter column host_id drop default,

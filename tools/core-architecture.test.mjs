@@ -2000,6 +2000,7 @@ test('LIVE settings tolerate missing tables and map typed and legacy settings', 
   assert.match(migration, /alter column guest_layout type integer using case[\s\S]*guest_layout::text::integer/i);
   assert.match(migration, /alter column auto_accept_requests type boolean using/i);
   assert.match(migration, /alter column who_can_join type text using/i);
+  assert.ok(migration.indexOf('drop policy if exists mw_live_settings_host') < migration.indexOf('alter column host_id type uuid'));
   assert.match(migration, /mw_live_settings_read[\s\S]*for select to authenticated/i);
   assert.match(migration, /mw_live_settings_host[\s\S]*for all to authenticated/i);
   assert.match(migration, /notify pgrst, 'reload schema'/i);
