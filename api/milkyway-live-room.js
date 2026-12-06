@@ -110,6 +110,11 @@ const freshInvites = invites => Object.fromEntries(Object.entries(invites || {})
 const without = (list, id) => (list || []).filter(entry => entry !== id);
 const withId = (list, id) => [...new Set([...(list || []), id])].slice(-500);
 const kickedMessage = 'The host removed you from this LIVE.';
+const membersUnavailable = error => {
+  const message = String(error?.message || '').toLowerCase();
+  return message.includes('mw_live_room_members')
+    && /could not find the table|schema cache|does not exist|permission denied|insufficient privilege|row-level security|42501|pgrst205/.test(message);
+};
 
 // What a viewer may know about the room. Filter words and pending invites of other people stay with the host.
 function publicSettings(settings, userId) {
@@ -119,19 +124,25 @@ function publicSettings(settings, userId) {
 
 async function status(ctx, room, { enter = false } = {}) {
   const me = await whoAmI(ctx);
-  const [settings, rows, messages, connected] = await Promise.all([
+  const [settings, memberResult, messages, connected] = await Promise.all([
     loadSettings(ctx, room.roomName),
-    ctx.rest(`mw_live_room_members?room_name=eq.${enc(room.roomName)}&select=room_name,user_id,name,avatar,state,host_muted,updated_at&order=updated_at.desc&limit=200`),
+    ctx.rest(`mw_live_room_members?room_name=eq.${enc(room.roomName)}&select=room_name,user_id,name,avatar,state,host_muted,updated_at&order=updated_at.desc&limit=200`)
+      .then(rows => ({ available: true, rows: rows || [] }))
+      .catch(error => {
+        if (!membersUnavailable(error)) throw error;
+        return { available: false, rows: [] };
+      }),
     ctx.rest(`mw_live_room_messages?room_name=eq.${enc(room.roomName)}&select=id,user_id,name,avatar,kind,body,deleted,created_at&order=created_at.desc&limit=100`),
     connectedIds(room.roomName, ctx.env),
   ]);
+  const rows = memberResult.rows;
   const myId = ctx.user.id.toLowerCase();
   if (!room.host && settings.blockedIds.includes(myId)) throw new ApiError(403, kickedMessage);
   let own = (rows || []).find(row => row.user_id === ctx.user.id);
-  if (!room.host && !own) {
+  if (memberResult.available && !room.host && !own) {
     await upsertMember(ctx, room.roomName, ctx.user.id, { name: me.name, avatar: me.avatar, state: 'viewer' }).catch(() => {});
     own = { room_name: room.roomName, user_id: ctx.user.id, name: me.name, avatar: me.avatar, state: 'viewer', host_muted: false };
-  } else if (!room.host && enter && own.state !== 'viewer') {
+  } else if (memberResult.available && !room.host && enter && own.state !== 'viewer') {
     // Every visit starts as a subscriber: a seat or request left from an earlier visit is cleared, and the guest asks
     // again with "Request to join". LiveKit rights are revoked too in case an old connection is still around.
     await upsertMember(ctx, room.roomName, ctx.user.id, { state: 'viewer', host_muted: false });
@@ -152,11 +163,13 @@ async function status(ctx, room, { enter = false } = {}) {
   });
   const self = room.host
     ? { userId: ctx.user.id, name: me.name, avatar: me.avatar, state: 'speaker', hostMuted: false, host: true }
-    : { ...toMember(own), invited: !!invites[myId] };
+    : own ? { ...toMember(own), invited: !!invites[myId] }
+      : { userId: ctx.user.id, name: me.name, avatar: me.avatar, state: 'viewer', hostMuted: false, invited: !!invites[myId] };
   const members = (rows || []).filter(row => row.user_id !== room.record.host_id).map(toMember);
   return {
     settings: room.host ? { ...settings, invites } : publicSettings(settings, myId),
     self,
+    membersAvailable: memberResult.available,
     // Viewers only need the people on stage; the host gets everyone for audience management.
     members: room.host ? members : members.filter(member => member.state === 'speaker'),
     messages: (messages || []).reverse().map(row => ({ id: row.id, userId: row.user_id, name: row.name, avatar: row.avatar, kind: row.kind, body: row.deleted ? '' : row.body, deleted: !!row.deleted, createdAt: row.created_at })),

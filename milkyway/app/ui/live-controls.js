@@ -146,6 +146,7 @@ export class HostControls {
   async openMultiGuest() {
     this.#renderMultiGuest();
     this.multiGuestSheet.open();
+    if (!this.session.membersAvailable) return;
     const settings = this.session.settings;
     const layout = Number(settings.layout);
     if (settings.showGuestSlots && settings.layoutStyle === 'featured' && layout > 1) return;
@@ -239,6 +240,10 @@ export class HostControls {
   // ---- Guests -----------------------------------------------------------------------------------------------
   #renderGuests() {
     const s = this.session, settings = s.settings;
+    if (!s.membersAvailable) {
+      this.guestSheet.body.replaceChildren(section(t('guests'), note(t('liveUnavailable'))));
+      return;
+    }
     const people = this.#people();
     const stage = people.filter(person => person.state === 'speaker');
     const requests = people.filter(person => person.state === 'pending' && !person.invited && !person.blocked);
@@ -421,8 +426,9 @@ export class HostControls {
         } finally { this.multiGuestWait.stop('layout'); }
       },
     }, h('span', { 'aria-hidden': 'true' }, '▦'), h('b', {}, label))));
-    const autoAccept = toggleRow(t('autoAcceptRequests'), settings.admission === 'open', value => {
-      void run(s, 'settings', { admission: value ? 'open' : 'approval', allowRequests: true });
+    const autoAccept = toggleRow(t('autoAcceptRequests'), settings.admission === 'open', (value, input) => {
+      return run(s, 'settings', { admission: value ? 'open' : 'approval', allowRequests: true })
+        .then(ok => { if (!ok) input.checked = !value; });
     });
     const audience = [['everyone', 'open', t('everyone')], ['followers', 'approval', t('followers')], ['friends', 'approval', t('friends')], ['gifters', 'approval', t('gifters')]];
     this.guestAudienceChoice ||= settings.admission === 'open' ? 'everyone' : 'followers';
@@ -431,8 +437,10 @@ export class HostControls {
         const input = h('input', { type: 'radio', name: 'multiGuestAudience', value: choice, checked: choice === this.guestAudienceChoice });
         input.addEventListener('change', () => {
           if (!input.checked) return;
-          this.guestAudienceChoice = choice;
-          void run(s, 'settings', { admission: value, allowRequests: true });
+          void run(s, 'settings', { admission: value, allowRequests: true }).then(ok => {
+            if (ok) this.guestAudienceChoice = choice;
+            else this.#renderMultiGuest();
+          });
         });
         return h('label', { class: 'gl-audience-option' }, input, h('span', {}, label));
       }));
@@ -445,6 +453,9 @@ export class HostControls {
           h('button', { class: 'gl-show-all', type: 'button', onclick: () => grid.classList.toggle('show-all') }, t('showAll'))),
         grid),
       section(t('admission'), autoAccept, radios, note(t('guestAdmissionSupportNote'))));
+    if (!s.membersAvailable) {
+      this.multiGuestSheet.body.append(section(t('guests'), note(t('liveUnavailable'))));
+    }
   }
 
   // ---- Moderation -------------------------------------------------------------------------------------------
@@ -467,7 +478,7 @@ export class HostControls {
           person.commentMuted
             ? actionBtn(t('unmute'), event => { event.stopPropagation(); run(s, 'unmute-comments', { target: person.userId }); })
             : actionBtn(t('muteComments'), event => { event.stopPropagation(); run(s, 'mute-comments', { target: person.userId }); }),
-          confirmButton(t('removeFromLive'), () => run(s, 'kick', { target: person.userId }, t('removed'))));
+          s.membersAvailable ? confirmButton(t('removeFromLive'), () => run(s, 'kick', { target: person.userId }, t('removed'))) : null);
         row.classList.add('tappable');
         row.addEventListener('click', event => { if (!event.target.closest('button')) this.openPerson(person); });
         return row;
@@ -533,7 +544,7 @@ export class HostControls {
     const close = () => this.personSheet.close();
     this.personSheet.title = person.name || 'MilkyWay';
 
-    const stage = person.state === 'speaker'
+    const stage = !s.membersAvailable ? [] : person.state === 'speaker'
       ? [person.hostMuted
           ? actionBtn(t('unmuteMic'), () => run(s, 'allow-mic', { target: id }))
           : actionBtn(t('muteMic'), () => run(s, 'mute', { target: id })),
@@ -559,7 +570,7 @@ export class HostControls {
           : actionBtn(t('muteComments'), () => run(s, 'mute-comments', { target: id })),
         person.blocked
           ? actionBtn(t('unblock'), () => run(s, 'unblock', { target: id }))
-          : confirmButton(t('removeFromLive'), async () => { if (await run(s, 'kick', { target: id }, t('removed'))) close(); })),
+          : s.membersAvailable ? confirmButton(t('removeFromLive'), async () => { if (await run(s, 'kick', { target: id }, t('removed'))) close(); }) : null),
     );
   }
 }

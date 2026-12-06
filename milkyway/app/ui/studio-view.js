@@ -7,6 +7,9 @@ import { ago, count, formatDateTime, h, toast } from './dom.js';
 
 const SERVICE_FIELDS = 'id,creator_id,title,category,description,pricing,created_at';
 const clean = value => String(value || '').trim();
+const membersUnavailable = error => isMissingTable(error, 'mw_live_room_members')
+  || (String(error?.message || '').toLowerCase().includes('mw_live_room_members')
+    && /permission denied|insufficient privilege|row-level security/.test(String(error?.message || '').toLowerCase()));
 const message = (parent, error) => {
   parent.replaceChildren(h('p', { class: 'muted center', role: 'status' }, error?.message || t('retry')));
 };
@@ -104,16 +107,19 @@ export class StudioView {
     }
     const live = Array.isArray(liveResult.data) ? liveResult.data : [];
     const activeLive = live.find(isLiveSession);
-    let liveViewers = 0, liveGuests = 0;
+    let liveViewers = 0, liveGuests = 0, liveMemberStatsUnavailable = false;
     if (activeLive) {
       const [viewersResult, guestsResult] = await Promise.all([
         sb.from('mw_live_room_members').select('user_id', { count: 'exact', head: true }).eq('room_name', activeLive.room_name).eq('state', 'viewer'),
         sb.from('mw_live_room_members').select('user_id', { count: 'exact', head: true }).eq('room_name', activeLive.room_name).eq('state', 'speaker'),
       ]);
-      if (viewersResult.error) throw viewersResult.error;
-      if (guestsResult.error) throw guestsResult.error;
-      liveViewers = viewersResult.count || 0;
-      liveGuests = guestsResult.count || 0;
+      const memberError = viewersResult.error || guestsResult.error;
+      if (memberError && !membersUnavailable(memberError)) throw memberError;
+      liveMemberStatsUnavailable = Boolean(memberError);
+      if (!liveMemberStatsUnavailable) {
+        liveViewers = viewersResult.count || 0;
+        liveGuests = guestsResult.count || 0;
+      }
     }
     const stat = (label, value, detail = '') => h('div', { class: 'mw-studio-stat' },
       h('small', {}, label), h('b', {}, value), detail ? h('span', { class: 'muted' }, detail) : null);
@@ -134,8 +140,8 @@ export class StudioView {
         stat(t('studioLiveGiftEarnings'), count(recentLiveGifts), t('studioLiveGiftHint')),
         stat(t('studioWalletBalance'), count(walletBalance), t('coins')),
         stat(t('studioLiveSessions'), count(live.length), activeLive ? t('studioLiveNow') : t('studioNoActiveLive')),
-        stat(t('studioLiveViewers'), count(liveViewers)),
-        stat(t('studioLiveGuests'), count(liveGuests))),
+        stat(t('studioLiveViewers'), liveMemberStatsUnavailable ? t('liveUnavailable') : count(liveViewers)),
+        stat(t('studioLiveGuests'), liveMemberStatsUnavailable ? t('liveUnavailable') : count(liveGuests))),
       h('div', { class: 'mw-studio-actions' },
         h('button', { class: 'pill-btn hot', type: 'button', onclick: this.hooks.onCreatePost }, `＋ ${t('studioCreatePost')}`),
         h('button', { class: 'pill-btn', type: 'button', onclick: this.hooks.onWallet }, t('studioOpenWallet')),

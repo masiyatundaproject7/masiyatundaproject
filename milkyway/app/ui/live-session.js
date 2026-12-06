@@ -147,6 +147,7 @@ export class LiveSession extends Emitter {
   }
 
   get settings() { return this.status?.settings || {}; }
+  get membersAvailable() { return this.status?.membersAvailable !== false; }
   get self() { return this.status?.self || null; }
   /** Whether the server has this viewer seated on stage (approved by the host). The host's own account opening its
    *  room as a viewer is never a guest. */
@@ -466,6 +467,9 @@ export class LiveSession extends Emitter {
 
   /** Host moderation / guest action through the server, then everyone concerned refreshes. */
   async control(action, extra = {}, { quiet = false } = {}) {
+    if (!this.membersAvailable && ['approve', 'reject', 'invite', 'cancel-invite', 'decline-invite', 'mute', 'allow-mic', 'remove', 'kick'].includes(action)) {
+      throw new Error(t('liveUnavailable'));
+    }
     const result = await api(config.api.liveRoom, { method: 'POST', body: { room: this.live.room, action, ...extra } });
     if (result?.settings && this.status) this.status = { ...this.status, settings: result.settings };
     const target = typeof extra.target === 'string' ? extra.target : '';
@@ -480,6 +484,7 @@ export class LiveSession extends Emitter {
   // ---- Guest actions (viewers) ----------------------------------------------------------------------------
   /** Request to join: stored by the server, then signalled straight to the host's screen. */
   async requestStage() {
+    if (!this.membersAvailable) throw new Error(t('liveUnavailable'));
     if (!this.#beginStageAction('request')) return;
     this.#setStage('requested'); // instant feedback; corrected by the server answer below
     try {
@@ -496,6 +501,7 @@ export class LiveSession extends Emitter {
   }
   /** Tap on "Requested": withdraws the request. */
   async cancelRequest() {
+    if (!this.membersAvailable) throw new Error(t('liveUnavailable'));
     if (!this.#beginStageAction('cancel')) return;
     this.#setStage('audience');
     try {
@@ -510,6 +516,7 @@ export class LiveSession extends Emitter {
     }
   }
   async acceptInvite() {
+    if (!this.membersAvailable) throw new Error(t('liveUnavailable'));
     if (!this.#beginStageAction('accept-invite')) return;
     this.#setStage('requested');
     try {

@@ -1441,6 +1441,20 @@ test('LIVE room member updated_at is selected, repaired, and reloaded into Postg
   assert.match(api, /mw_live_room_members\?[^`]*select=room_name,user_id,name,avatar,state,host_muted,updated_at&order=updated_at\.desc/);
 });
 
+test('LIVE member repair creates the current table, indexes, policies and Realtime publication', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261221_milkyway_live_members_table_repair.sql', import.meta.url), 'utf8');
+  assert.match(migration, /create table if not exists public\.mw_live_room_members/i);
+  assert.match(migration, /room_id uuid/);
+  assert.match(migration, /primary key \(room_name, user_id\)/i);
+  assert.match(migration, /mw_live_room_members_room_user_uidx[\s\S]*on public\.mw_live_room_members \(room_name, user_id\)/i);
+  assert.match(migration, /mw_live_room_members_updated_idx[\s\S]*on public\.mw_live_room_members \(room_name, updated_at desc\)/i);
+  assert.match(migration, /create policy mw_live_members_self_insert[\s\S]*for insert to authenticated/i);
+  assert.match(migration, /create policy mw_live_members_self_update[\s\S]*for update to authenticated/i);
+  assert.match(migration, /create policy mw_live_members_host_update[\s\S]*for update to authenticated/i);
+  assert.match(migration, /alter publication supabase_realtime add table public\.mw_live_room_members/i);
+  assert.match(migration, /notify pgrst, 'reload schema'/i);
+});
+
 test('LIVE room UPSERT targets have unique indexes after duplicate rows are reconciled', () => {
   const migration = readFileSync(new URL('../supabase/migrations/20261117_milkyway_live_upsert_keys.sql', import.meta.url), 'utf8');
   const api = readFileSync(new URL('../api/milkyway-live-room.js', import.meta.url), 'utf8');
@@ -2176,6 +2190,56 @@ test('LIVE host guest requests refresh from member realtime and expose accept an
   assert.match(liveView, /reject\.addEventListener\('click'[\s\S]*handleRequestAction\(slide, session, 'reject'/);
   assert.match(migration, /alter publication supabase_realtime add table public\.mw_live_room_members/i);
   assert.match(repair, /20261202_milkyway_live_member_realtime\.sql/);
+});
+
+test('LIVE status degrades cleanly when the member table is missing or inaccessible', async () => {
+  const originalFetch = globalThis.fetch;
+  const unavailable = [
+    { message: "Could not find the table 'public.mw_live_room_members' in the schema cache", code: 'PGRST205' },
+    { message: 'permission denied for table mw_live_room_members', code: '42501' },
+  ];
+
+  try {
+    for (const failure of unavailable) {
+      globalThis.fetch = async input => {
+        const address = String(input);
+        if (address.endsWith('/auth/v1/user')) return new Response(JSON.stringify({ id: B }), { status: 200 });
+        if (address.includes('/rest/v1/mw_video_live_sessions?')) {
+          return new Response(JSON.stringify([{ host_id: A, scope: 'public', is_live: true }]), { status: 200 });
+        }
+        if (address.includes('/rest/v1/mw_live_room_settings?')) {
+          return new Response(JSON.stringify([{ room_name: 'mw-video-live-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', settings: {} }]), { status: 200 });
+        }
+        if (address.includes('/rest/v1/mw_live_room_members?')) {
+          return new Response(JSON.stringify(failure), { status: 404 });
+        }
+        if (address.includes('/rest/v1/mw_live_room_messages?')) return new Response('[]', { status: 200 });
+        if (address.includes('/rest/v1/mw_profiles?')) return new Response('[]', { status: 200 });
+        if (address.includes('/rest/v1/')) return new Response('[]', { status: 200 });
+        throw new Error(`Unexpected LIVE status request: ${address}`);
+      };
+
+      let statusCode = 200, payload;
+      const response = {
+        headersSent: false,
+        setHeader() { return response; },
+        status(code) { statusCode = code; return response; },
+        json(value) { payload = value; response.headersSent = true; return response; },
+      };
+      await liveRoom({
+        method: 'POST',
+        headers: { authorization: 'Bearer test-token', apikey: 'test-public-key' },
+        query: {},
+        body: { room: 'mw-video-live-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', action: 'status' },
+      }, response);
+      assert.equal(statusCode, 200);
+      assert.equal(payload.membersAvailable, false);
+      assert.deepEqual(payload.members, []);
+      assert.equal(payload.self.state, 'viewer');
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('LIVE guest request uses the authenticated request RPC and returns its persisted state', async () => {
