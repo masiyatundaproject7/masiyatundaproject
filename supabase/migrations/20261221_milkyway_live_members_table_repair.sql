@@ -17,6 +17,33 @@ create table if not exists public.mw_live_room_members (
 alter table public.mw_live_room_members
   add column if not exists room_id uuid;
 
+alter table public.mw_live_room_members
+  add column if not exists updated_at timestamptz;
+
+do $$
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'mw_live_room_members'
+      and column_name = 'created_at'
+  ) then
+    execute 'update public.mw_live_room_members
+      set updated_at = coalesce(updated_at, created_at::timestamptz, now())
+      where updated_at is null';
+  else
+    update public.mw_live_room_members
+    set updated_at = now()
+    where updated_at is null;
+  end if;
+end;
+$$;
+
+alter table public.mw_live_room_members
+  alter column updated_at set default now(),
+  alter column updated_at set not null;
+
 delete from public.mw_live_room_members as member
 using (
   select ctid,

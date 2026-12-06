@@ -1445,6 +1445,9 @@ test('LIVE member repair creates the current table, indexes, policies and Realti
   const migration = readFileSync(new URL('../supabase/migrations/20261221_milkyway_live_members_table_repair.sql', import.meta.url), 'utf8');
   assert.match(migration, /create table if not exists public\.mw_live_room_members/i);
   assert.match(migration, /room_id uuid/);
+  assert.match(migration, /add column if not exists updated_at timestamptz/i);
+  assert.match(migration, /information_schema\.columns[\s\S]*created_at[\s\S]*created_at::timestamptz/i);
+  assert.match(migration, /alter column updated_at set not null/i);
   assert.match(migration, /primary key \(room_name, user_id\)/i);
   assert.match(migration, /mw_live_room_members_room_user_uidx[\s\S]*on public\.mw_live_room_members \(room_name, user_id\)/i);
   assert.match(migration, /mw_live_room_members_updated_idx[\s\S]*on public\.mw_live_room_members \(room_name, updated_at desc\)/i);
