@@ -524,7 +524,15 @@ export class NovaMenu {
   }
 
   async #signOut() {
-    try { const sb = await supabase(); await sb.auth.signOut(); } catch {}
+    try {
+      const sb = await supabase();
+      const { error } = await sb.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    } catch (error) {
+      console.error('[auth] Sign out failed', error);
+      toast(error?.message || t('authGenericError'));
+      return;
+    }
     this.sheet.close();
     this.hooks.onSignedOut?.();
   }

@@ -85,6 +85,7 @@ function openCommunity() {
 }
 const callView = lazy(() => import('./ui/call-view.js').then(m => m.calls));
 const novaMenu = lazy(() => import('./ui/settings-view.js').then(m => new m.NovaMenu({
+  onSignedOut: showHome,
   openGoLive,
   openProfilePhoto: file => {
     if (!requireLogin()) return;
@@ -259,6 +260,7 @@ window.addEventListener(AUTHENTICATION_REQUIRED_EVENT, event => {
 });
 // Any author (feed / Lives) or, with no argument, the signed-in user's own profile.
 async function openProfile(person = null, options = {}) {
+  if (!requireLogin()) return false;
   let stage = 'resolve-profile';
   let profile = null;
   try {
@@ -281,7 +283,6 @@ async function openProfile(person = null, options = {}) {
       toast(t('noResults'));
       return false;
     }
-    if (person == null && !requireLogin()) return false;
     profile = person != null
       ? { ...candidate, ...(personId ? { id: personId } : {}), ...(handle ? { username: handle } : {}) }
       : null;
@@ -678,6 +679,20 @@ async function syncGoogleProfile() {
 }
 bus.on('auth', () => {
   shell.toggleAttribute('data-signed-in', auth.signedIn());
+  if (!auth.signedIn()) {
+    const closeProfile = () => profileView.loaded()
+      ? profileView().then(view => view.close()).catch(error => {
+        console.error('[profile] Profile view could not close after sign-out', error);
+      })
+      : Promise.resolve();
+    const closeMenu = novaMenu.loaded()
+      ? novaMenu().then(menu => menu.sheet.close()).catch(error => {
+        console.error('[auth] Nova menu could not close after sign-out', error);
+      })
+      : Promise.resolve();
+    void closeMenu.then(closeProfile);
+    showHome();
+  }
   if (!auth.signedIn() && ['following', 'friends'].includes(scope)) scope = 'foryou';
   feedView.scope = null;
   setScope(scope);

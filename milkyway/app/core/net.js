@@ -269,8 +269,8 @@ export function supabase() {
         userId: next?.user?.id || null,
         signedIn: Boolean(next?.user?.id && next?.access_token),
       });
-      // An empty INITIAL_SESSION must not erase a valid session read synchronously above.
-      if (next || event === 'SIGNED_OUT') updateSession(next, event);
+      // Preserve the synchronously read session until Supabase resolves its initial session.
+      if (next || event !== 'INITIAL_SESSION' || !session) updateSession(next, event);
       if (event === 'PASSWORD_RECOVERY' && next?.user?.id) notifyPasswordRecovery();
     });
     console.info('[auth] getSession starting', { origin: location.origin });
@@ -284,7 +284,7 @@ export function supabase() {
         console.error('[auth] getSession failed', error);
         return createdClient;
       }
-      if (data?.session || !session) updateSession(data?.session || null, 'GET_SESSION');
+      updateSession(data?.session || null, 'GET_SESSION');
       console.info('[auth] getSession completed', {
         signedIn: auth.signedIn(),
         userId: auth.userId,

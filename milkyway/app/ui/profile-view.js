@@ -1164,6 +1164,10 @@ export class ProfileView {
 
   /** person: { id, name, username, avatar } or null for the signed-in user. */
   async open(person = null, options = {}) {
+    if (!auth.signedIn()) {
+      this.hooks.requireLogin?.();
+      return false;
+    }
     const candidate = person && typeof person === 'object' && !Array.isArray(person) ? person : null;
     const rawId = candidate
       ? [candidate.id, candidate.profile_owner_id, candidate.author_id, candidate.user_id, candidate.owner_id,

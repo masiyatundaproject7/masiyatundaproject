@@ -144,7 +144,8 @@ test('sign-in keeps stored sessions, bypasses cached Supabase responses, and dis
   assert.match(net, /const isConnectivityError = error => error\?\.name !== 'TimeoutError' && error\?\.name !== 'AbortError'/);
   assert.match(net, /if \(isConnectivityError\(error\)\) setOnline\(false\);[\s\S]*throw error;/);
   assert.doesNotMatch(net, /t\(timedOut \? 'requestTimeout' : 'connectionLost'\)/);
-  assert.match(net, /if \(next \|\| event === 'SIGNED_OUT'\) updateSession\(next, event\)/);
+  assert.match(net, /if \(next \|\| event !== 'INITIAL_SESSION' \|\| !session\) updateSession\(next, event\)/);
+  assert.match(net, /updateSession\(data\?\.session \|\| null, 'GET_SESSION'\)/);
   assert.match(net, /storage: window\.localStorage/);
   assert.match(net, /detectSessionInUrl: true/);
   assert.match(net, /createdClient\.auth\.getSession\(\)/);
@@ -440,6 +441,20 @@ test('Nova and profile taps route to an open profile sheet for IDs and handles',
   assert.doesNotMatch(profile, /h\('p', \{\}, t\('connectionLost'\)\)/);
   assert.doesNotMatch(profile, /#showLoadError\(id\)/);
   assert.match(sheet, /dispatchEvent\(new Event\('mw:sheetchange'\)\)/);
+});
+
+test('signed-out sessions return to Orbit and block Nova and profile access', () => {
+  const net = readFileSync(new URL('../milkyway/app/core/net.js', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../milkyway/app/main.js', import.meta.url), 'utf8');
+  const profile = readFileSync(new URL('../milkyway/app/ui/profile-view.js', import.meta.url), 'utf8');
+  const settings = readFileSync(new URL('../milkyway/app/ui/settings-view.js', import.meta.url), 'utf8');
+  assert.match(net, /if \(next \|\| event !== 'INITIAL_SESSION' \|\| !session\) updateSession\(next, event\)/);
+  assert.match(net, /updateSession\(data\?\.session \|\| null, 'GET_SESSION'\)/);
+  assert.match(main, /async function openProfile\(person = null, options = \{\}\) \{\s*if \(!requireLogin\(\)\) return false;/);
+  assert.match(main, /bus\.on\('auth', \(\) => \{\s*shell\.toggleAttribute\('data-signed-in', auth\.signedIn\(\)\);\s*if \(!auth\.signedIn\(\)\) \{[\s\S]*?showHome\(\);/);
+  assert.match(main, /const closeMenu = novaMenu\.loaded\(\)[\s\S]*menu\.sheet\.close\(\)/);
+  assert.match(profile, /async open\(person = null, options = \{\}\) \{\s*if \(!auth\.signedIn\(\)\) \{\s*this\.hooks\.requireLogin\?\.\(\);\s*return false;\s*\}/);
+  assert.match(settings, /sb\.auth\.signOut\(\{ scope: 'local' \}\)/);
 });
 
 test('group management schema and UI implement guarded joins, invitations and co-admin tools', () => {
