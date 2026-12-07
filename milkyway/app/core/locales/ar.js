@@ -706,6 +706,8 @@ export const arSupplement = {
     groupCaption: 'الوصف',
     walkieTalkie: 'جهاز اتصال لاسلكي',
     walkieNav: 'لاسلكي',
+    walkieBackToOrbit: 'العودة إلى Orbit',
+    friendsFeedOptions: 'خلاصات الأصدقاء والمجتمع',
     walkieHint: 'اختر مجموعة أو محادثة، ثم اضغط مطولًا على الزر للتحدث.',
     walkieChooseChannel: 'اختر قناة',
     walkieChooseHint: 'اختر محادثة لعرض الإرسالات وإرسالها.',

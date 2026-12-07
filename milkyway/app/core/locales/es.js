@@ -704,6 +704,8 @@ export const esSupplement = {
   groupCaption: 'Descripción',
   walkieTalkie: 'walkie talkie',
   walkieNav: 'Walkie',
+  walkieBackToOrbit: 'Volver a Orbit',
+  friendsFeedOptions: 'Secciones de amigos y comunidad',
   walkieHint: 'Elige un grupo o conversación. Mantenga presionado el botón para hablar; Los miembros del grupo escuchan las transmisiones a medida que llegan.',
   walkieChooseChannel: 'Elige un canal',
   walkieChooseHint: 'Selecciona una conversación para ver y enviar transmisiones.',

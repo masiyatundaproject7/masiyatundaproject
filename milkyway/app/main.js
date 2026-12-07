@@ -80,10 +80,6 @@ const notificationsView = lazy(() => import('./ui/notifications-view.js').then(m
   onOpenPost: id => fetchSharedPost(id).then(openPost).catch(error => toast(error?.message || t('imageUnavailable'))),
   onOpenCall: callId => callView().then(calls => calls.handleNotification(callId)),
 })));
-function openCommunity() {
-  if (shell.dataset.view !== 'home') showHome();
-  setScope('community');
-}
 const callView = lazy(() => import('./ui/call-view.js').then(m => m.calls));
 const novaMenu = lazy(() => import('./ui/settings-view.js').then(m => new m.NovaMenu({
   onSignedOut: showHome,
@@ -325,16 +321,35 @@ const feedView = new FeedView($('feedView'), {
 const savedScope = localStorage.getItem('mw_core_scope');
 let scope = savedScope === 'community' ? 'community'
   : auth.signedIn() && ['following', 'friends'].includes(savedScope) ? savedScope : 'foryou';
+const friendsMenu = $('friendsMenu');
+const friendsMenuToggle = $('friendsMenuToggle');
+function setFriendsMenuOpen(open) {
+  friendsMenu.hidden = !open;
+  friendsMenuToggle.setAttribute('aria-expanded', String(open));
+}
+function closeFriendsMenu() {
+  if (!friendsMenu.hidden) setFriendsMenuOpen(false);
+}
 function setScope(next) {
   if (!['foryou', 'following', 'friends', 'community'].includes(next)) return;
   scope = next;
   try { localStorage.setItem('mw_core_scope', next); } catch {}
   document.querySelectorAll('.scope-tabs [role="tab"]').forEach(button => {
     button.setAttribute('aria-selected', String(button.dataset.scope === next
-      || (next === 'community' && button.hasAttribute('data-community'))));
+      || (next === 'community' && button.dataset.scope === 'friends')));
   });
+  document.querySelectorAll('[data-friends-option]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.scope === next));
+  });
+  closeFriendsMenu();
   feedView.show(next);
 }
+friendsMenuToggle.addEventListener('click', () => setFriendsMenuOpen(friendsMenu.hidden));
+friendsMenuToggle.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  closeFriendsMenu();
+  friendsMenuToggle.focus();
+});
 
 // ---- Views ------------------------------------------------------------------------------------------------
 function setNav(name) {
@@ -558,10 +573,11 @@ if ('serviceWorker' in navigator) {
 }
 
 document.addEventListener('click', event => {
-  const target = event.target.closest('[data-scope], [data-community], [data-nav], #liveEntry, #profileSearch');
-  if (!target) return;
+  const target = event.target.closest('[data-scope], [data-nav], #liveEntry, #profileSearch, #friendsMenuToggle');
+  if (!target) { closeFriendsMenu(); return; }
+  if (target.id === 'friendsMenuToggle') return;
+  closeFriendsMenu();
   if (target.dataset.scope) { if (shell.dataset.view !== 'home') showHome(); setScope(target.dataset.scope); return; }
-  if (target.hasAttribute('data-community')) { openCommunity(); return; }
   if (target.id === 'liveEntry') { showLive(); return; }
   if (target.id === 'profileSearch') { profileSearch().then(view => view.open()); return; }
   const nav = target.dataset.nav;

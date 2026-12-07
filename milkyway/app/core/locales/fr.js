@@ -701,6 +701,8 @@ export const frSupplement = {
   groupCaption: 'Description',
   walkieTalkie: 'Talkie-walkie',
   walkieNav: 'Talkie',
+  walkieBackToOrbit: 'Retour à Orbit',
+  friendsFeedOptions: 'Flux Amis et Communauté',
   walkieHint: 'Choisissez un groupe ou une conversation. Maintenez le bouton enfoncé pour parler ; les membres du groupe entendent les transmissions au fur et à mesure.',
   walkieChooseChannel: 'Choisir un canal',
   walkieChooseHint: 'Sélectionnez une conversation pour voir et envoyer des transmissions.',

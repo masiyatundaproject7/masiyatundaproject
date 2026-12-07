@@ -130,7 +130,14 @@ export class WalkieTalkieView {
     this.feedState = h('div', { class: 'walkie-feed-state' }, this.empty);
 
     const header = h('header', { class: 'walkie-header' },
-      h('div', { class: 'walkie-eyebrow' }, h('span', { class: 'walkie-live-dot', 'aria-hidden': 'true' }), t('walkieChannel')),
+      h('div', { class: 'walkie-header-top' },
+        h('div', { class: 'walkie-eyebrow' }, h('span', { class: 'walkie-live-dot', 'aria-hidden': 'true' }), t('walkieChannel')),
+        h('button', {
+          class: 'walkie-back',
+          type: 'button',
+          'data-nav': 'home',
+          'aria-label': t('walkieBackToOrbit'),
+        }, h('span', { 'aria-hidden': 'true' }, '✕'), h('span', {}, t('walkieBackToOrbit')))),
       h('h1', {}, t('walkieTalkie')),
       h('p', {}, t('walkiePageHint')));
     const channelCard = h('section', { class: 'walkie-channel-card', 'aria-label': t('walkieChannel') },
